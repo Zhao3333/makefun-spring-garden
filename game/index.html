@@ -42,6 +42,21 @@
 
     <main class="garden-workspace">
       <section class="garden-stage-wrap" aria-label="Garden beds and watering barrel">
+        <div id="stage-strategy-bar" class="stage-strategy-bar" aria-label="Active market and order strategy">
+          <div id="strategy-fair-pill" class="strategy-pill strategy-fair">Next Fair D6 · 1.5× Radish &amp; Squash</div>
+          <div id="strategy-aura-hint" class="strategy-pill strategy-aura">Marigold: +25% Adjacent Beds</div>
+          <div id="strategy-order-pill" class="strategy-pill strategy-order">Order: 0/2 Radish · 0/1 Snap-Pea</div>
+        </div>
+        <div id="stage-banner-region" class="stage-banner-region" role="region" aria-label="Garden milestone feedback">
+          <div id="stage-banner" class="stage-banner" role="status" aria-live="polite" hidden>
+            <div class="banner-body">
+              <strong id="banner-title" class="banner-title"></strong>
+              <span id="banner-detail" class="banner-detail"></span>
+            </div>
+            <span id="banner-reward" class="banner-reward"></span>
+            <button id="banner-close-btn" type="button" class="banner-close" aria-label="Dismiss notification">×</button>
+          </div>
+        </div>
         <canvas id="garden-canvas" width="900" height="584" tabindex="0" aria-label="Interactive 4 by 3 raised garden beds and rain barrel"></canvas>
         <div id="plot-inspector" class="plot-inspector" aria-live="polite">
           <div class="inspector-head">
@@ -59,7 +74,7 @@
       <aside class="garden-sidebar" aria-label="Garden tools, seeds and harvest inventory">
         <section class="panel tools-panel">
           <div class="panel-header">
-            <h2>Tools &amp; Water Can</h2>
+            <h2>Water Can</h2>
             <span id="can-counter" class="can-counter">8 / 8</span>
           </div>
           <div class="can-meter-row">
@@ -73,11 +88,11 @@
           <div id="tool-buttons" class="tool-grid" role="group" aria-label="Active gardening tool">
             <button type="button" class="tool-btn is-active" data-tool="water" title="Water Bed (1)">
               <span class="tool-key">1</span>
-              <span class="tool-name">Water Can</span>
+              <span class="tool-name">Water</span>
             </button>
             <button type="button" class="tool-btn" data-tool="tend" title="Plant or Harvest (2)">
               <span class="tool-key">2</span>
-              <span class="tool-name">Plant / Pick</span>
+              <span class="tool-name">Sow / Pick</span>
             </button>
             <button type="button" class="tool-btn" data-tool="compost" title="Spread Compost (3)">
               <span class="tool-key">3</span>
@@ -89,7 +104,7 @@
         <section class="panel seeds-panel">
           <div class="panel-header">
             <h2>Seed Pouch</h2>
-            <span class="panel-hint">Keys 4–8 · Q/E</span>
+            <span class="panel-hint">[4–8] · Q/E</span>
           </div>
           <ul id="seed-list" class="inventory-list"></ul>
         </section>
@@ -101,7 +116,6 @@
               Sell All
             </button>
           </div>
-          <div id="market-banner" class="market-banner"></div>
           <ul id="harvest-list" class="inventory-list compact"></ul>
           <div id="order-card" class="order-card">
             <div class="order-top">
@@ -109,7 +123,7 @@
               <span id="order-reward" class="order-reward">+32g · +1 Compost</span>
             </div>
             <div class="order-bottom">
-              <span id="order-reqs" class="order-reqs">2x Radish, 1x Snap-Pea</span>
+              <span id="order-reqs" class="order-reqs">2/2 Radish · 1/1 Snap-Pea</span>
               <button id="deliver-order-btn" type="button" class="btn btn-mini" disabled>Deliver</button>
             </div>
           </div>
@@ -120,7 +134,6 @@
     <footer id="chronicle-bar" class="chronicle-bar" aria-live="polite">
       <span id="chronicle-badge" class="chronicle-badge">Morning Dew</span>
       <span id="chronicle-text" class="chronicle-text">Welcome to Spring Day 1. Plant seeds, keep beds moist with your copper can, and aim for Market Fair days!</span>
-      <span class="controls-legend">Move: Arrows/WASD · Act: Click/Space · Tool: 1–3 · Refill: R · Next Day: N</span>
     </footer>
   </div>
 

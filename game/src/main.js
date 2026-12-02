@@ -33,6 +33,14 @@ function bootGame() {
       }
     }
 
+    if (state.banner && !state.bannerPaused) {
+      state.banner.age += dt;
+      if (state.banner.age >= state.banner.duration) {
+        state.banner = null;
+        hud.syncBanner();
+      }
+    }
+
     for (let i = state.effects.length - 1; i >= 0; i--) {
       state.effects[i].age += dt;
       if (state.effects[i].age >= state.effects[i].duration) {

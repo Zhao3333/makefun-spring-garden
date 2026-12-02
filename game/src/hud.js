@@ -18,18 +18,27 @@ export class GardenHud {
   constructor(state, audio) {
     this.state = state;
     this.audio = audio;
+    this.lastAnnouncedBannerId = null;
     this.els = {
       seasonDayLabel: document.getElementById('season-day-label'),
       calendarStrip: document.getElementById('calendar-strip'),
       coinsValue: document.getElementById('coins-value'),
       scoreValue: document.getElementById('score-value'),
+      strategyFairPill: document.getElementById('strategy-fair-pill'),
+      strategyAuraHint: document.getElementById('strategy-aura-hint'),
+      strategyOrderPill: document.getElementById('strategy-order-pill'),
+      stageBanner: document.getElementById('stage-banner'),
+      bannerTitle: document.getElementById('banner-title'),
+      bannerDetail: document.getElementById('banner-detail'),
+      bannerReward: document.getElementById('banner-reward'),
+      bannerCloseBtn: document.getElementById('banner-close-btn'),
       canCounter: document.getElementById('can-counter'),
       canMeterFill: document.getElementById('can-meter-fill'),
       compostCount: document.getElementById('compost-count'),
       toolButtons: [...document.querySelectorAll('#tool-buttons .tool-btn')],
       seedList: document.getElementById('seed-list'),
       harvestList: document.getElementById('harvest-list'),
-      marketBanner: document.getElementById('market-banner'),
+      orderCard: document.getElementById('order-card'),
       orderTitle: document.getElementById('order-title'),
       orderReward: document.getElementById('order-reward'),
       orderReqs: document.getElementById('order-reqs'),
@@ -88,6 +97,31 @@ export class GardenHud {
       });
     }
 
+    const bannerEl = this.els.stageBanner;
+    if (bannerEl) {
+      bannerEl.addEventListener('pointerenter', () => {
+        this.state.bannerPaused = true;
+      });
+      bannerEl.addEventListener('pointerleave', () => {
+        this.state.bannerPaused = false;
+      });
+      bannerEl.addEventListener('focusin', () => {
+        this.state.bannerPaused = true;
+      });
+      bannerEl.addEventListener('focusout', () => {
+        this.state.bannerPaused = false;
+      });
+    }
+
+    if (this.els.bannerCloseBtn) {
+      this.els.bannerCloseBtn.addEventListener('click', () => {
+        this.state.bannerPaused = false;
+        this.state.dismissBanner();
+        const canvas = document.getElementById('garden-canvas');
+        if (canvas) canvas.focus({ preventScroll: true });
+      });
+    }
+
     const dialog = this.els.almanacDialog;
     if (dialog) {
       dialog.addEventListener('close', () => {
@@ -139,12 +173,67 @@ export class GardenHud {
     }
 
     this.renderCalendarStrip();
+    this.renderStrategyBar();
+    this.syncBanner();
     this.renderSeeds();
     this.renderHarvest();
     this.renderInspector();
 
     this.els.chronicleBadge.textContent = s.chronicle.badge;
     this.els.chronicleText.textContent = s.chronicle.text;
+  }
+
+  syncBanner() {
+    const b = this.state.banner;
+    const el = this.els.stageBanner;
+    if (!el) return;
+    if (!b || (this.els.almanacDialog && this.els.almanacDialog.open)) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.dataset.kind = b.kind || 'sale';
+    this.els.bannerTitle.textContent = b.title;
+    this.els.bannerDetail.textContent = b.detail;
+    this.els.bannerReward.textContent = b.reward;
+    if (b.id !== this.lastAnnouncedBannerId) {
+      this.lastAnnouncedBannerId = b.id;
+      if ('ariaNotify' in document && typeof document.ariaNotify === 'function') {
+        document.ariaNotify(`${b.title}: ${b.detail}, ${b.reward}`);
+      }
+    }
+  }
+
+  renderStrategyBar() {
+    const s = this.state;
+    const fair = s.getNextFairInfo();
+    const names = fair.featuredNames.join(' & ');
+    if (fair.isToday) {
+      this.els.strategyFairPill.className = 'strategy-pill strategy-fair is-fair-today';
+      this.els.strategyFairPill.textContent = `★ FAIR TODAY · 1.5× ${names}`;
+    } else {
+      this.els.strategyFairPill.className = 'strategy-pill strategy-fair';
+      this.els.strategyFairPill.textContent = `Next Fair D${fair.day} · 1.5× ${names}`;
+    }
+
+    const boostedBeds = s.plots.filter((p) => p.marigoldBoost).length;
+    const activeFlowers = s.getMarigoldSources().length;
+    this.els.strategyAuraHint.textContent =
+      activeFlowers > 0
+        ? `Marigold Aura · +25% on ${boostedBeds} Bed${boostedBeds === 1 ? '' : 's'}`
+        : 'Marigold: +25% Adjacent Beds';
+
+    const order = s.getCurrentOrder();
+    const reqSummary = Object.entries(order.req)
+      .map(([id, need]) => `${Math.min(need, s.harvest[id] ?? 0)}/${need} ${getCrop(id).shortName}`)
+      .join(' · ');
+    if (s.canFulfillOrder()) {
+      this.els.strategyOrderPill.className = 'strategy-pill strategy-order is-ready';
+      this.els.strategyOrderPill.textContent = `★ Order Ready · +${order.bonusCoins}g`;
+    } else {
+      this.els.strategyOrderPill.className = 'strategy-pill strategy-order';
+      this.els.strategyOrderPill.textContent = `Order: ${reqSummary}`;
+    }
   }
 
   renderCalendarStrip() {
@@ -168,21 +257,36 @@ export class GardenHud {
 
   renderSeeds() {
     const s = this.state;
+    const fair = s.getNextFairInfo();
+    const { missing } = s.getOrderNeedSet();
     this.els.seedList.innerHTML = '';
     CROP_ORDER.forEach((cropId, idx) => {
       const crop = CROPS[cropId];
       const count = s.seeds[cropId] ?? 0;
+      const isFairCrop = fair.featuredCrops.includes(cropId);
+      const isOrderNeed = missing.has(cropId);
+      const fairBadge = isFairCrop
+        ? `<span class="mini-tag ${fair.isToday ? 'tag-fair-now' : 'tag-fair-next'}">${fair.isToday ? '1.5×' : `D${fair.day} ×1.5`}</span>`
+        : '';
+      const orderBadge = isOrderNeed ? '<span class="mini-tag tag-order">ORDER</span>' : '';
+      const perk = crop.companionAura
+        ? ' · +25% adj'
+        : crop.regrowStage !== null
+        ? ' · Regrows'
+        : crop.windResistant
+        ? ' · Wind-hardy'
+        : '';
       const li = document.createElement('li');
       li.className = `seed-row${s.selectedSeed === cropId ? ' is-selected' : ''}`;
       li.dataset.cropId = cropId;
       li.innerHTML = `
         <span class="crop-dot" style="background:${crop.color}"></span>
         <div class="row-main">
-          <span class="row-title">[${idx + 4}] ${crop.name}</span>
-          <span class="row-meta">${crop.daysToMature}d · Seed ${crop.seedCost}g → ${crop.sellPrice}g</span>
+          <span class="row-title"><span class="row-key">[${idx + 4}]</span> ${crop.shortName}${fairBadge}${orderBadge}</span>
+          <span class="row-meta">${crop.daysToMature}d · Sells ${crop.sellPrice}g${perk}</span>
         </div>
         <span class="row-qty">×${count}</span>
-        <button type="button" class="buy-btn" ${s.coins < crop.seedCost ? 'disabled' : ''}>+${crop.seedCost}g</button>
+        <button type="button" class="buy-btn" title="Buy ${crop.name} seed" ${s.coins < crop.seedCost ? 'disabled' : ''}>+${crop.seedCost}g</button>
       `;
       li.addEventListener('click', (e) => {
         if (e.target.closest('.buy-btn')) return;
@@ -199,18 +303,7 @@ export class GardenHud {
 
   renderHarvest() {
     const s = this.state;
-    const today = s.getTodayInfo();
-    if (today.isFair) {
-      const names = today.featuredCrops.map((id) => getCrop(id).shortName).join(' & ');
-      this.els.marketBanner.className = 'market-banner is-fair';
-      this.els.marketBanner.textContent = `Market Fair Today! ${names} pay 1.5x coins`;
-    } else {
-      const nextFairDay = s.day < 6 ? 6 : 12;
-      const fairEntry = s.schedule[nextFairDay - 1];
-      const names = fairEntry.featuredCrops.map((id) => getCrop(id).shortName).join(' & ');
-      this.els.marketBanner.className = 'market-banner';
-      this.els.marketBanner.textContent = `Next Fair: Day ${nextFairDay} (1.5x on ${names})`;
-    }
+    const { missing } = s.getOrderNeedSet();
 
     let totalStock = 0;
     this.els.harvestList.innerHTML = '';
@@ -220,14 +313,15 @@ export class GardenHud {
       totalStock += qty;
       const price = s.getCropSellPrice(cropId, false);
       const isFeatured = s.isCropFeaturedToday(cropId);
+      const isOrderNeed = missing.has(cropId);
 
       const li = document.createElement('li');
-      li.className = 'harvest-row';
+      li.className = `harvest-row${isFeatured ? ' is-fair-row' : ''}`;
       li.innerHTML = `
         <span class="crop-dot" style="background:${crop.color}"></span>
         <div class="row-main">
-          <span class="row-title">${crop.shortName}${isFeatured ? '<span class="fair-tag">1.5x</span>' : ''}</span>
-          <span class="row-meta">${price}g each</span>
+          <span class="row-title">${crop.shortName}${isFeatured ? '<span class="mini-tag tag-fair-now">1.5×</span>' : ''}${isOrderNeed ? '<span class="mini-tag tag-order">ORDER</span>' : ''}</span>
+          <span class="row-meta">${price}g</span>
         </div>
         <span class="row-qty">×${qty}</span>
         <button type="button" class="sell-btn" ${qty <= 0 ? 'disabled' : ''}>Sell</button>
@@ -241,12 +335,16 @@ export class GardenHud {
     this.els.sellAllBtn.disabled = totalStock === 0;
 
     const order = s.getCurrentOrder();
+    const canDeliver = s.canFulfillOrder();
+    if (this.els.orderCard) {
+      this.els.orderCard.classList.toggle('is-ready', canDeliver);
+    }
     this.els.orderTitle.textContent = order.title;
     this.els.orderReward.textContent = `+${order.bonusCoins}g · +${order.bonusCompost} Compost`;
     this.els.orderReqs.textContent = Object.entries(order.req)
       .map(([id, need]) => `${s.harvest[id] ?? 0}/${need} ${getCrop(id).shortName}`)
-      .join(', ');
-    this.els.deliverOrderBtn.disabled = !s.canFulfillOrder();
+      .join(' · ');
+    this.els.deliverOrderBtn.disabled = !canDeliver;
   }
 
   renderInspector() {
@@ -254,26 +352,40 @@ export class GardenHud {
     const activeIdx = s.hoveredPlot >= 0 ? s.hoveredPlot : s.selectedPlot;
     const plot = s.plots[activeIdx];
     const crop = getCrop(plot.cropId);
+    const thirsty = s.isPlotThirsty(plot);
+
+    this.els.inspBadge.className = 'insp-badge';
 
     if (crop) {
-      const stageLabels = ['Seedling', 'Sprout', 'Budding', 'Harvest Ready'];
+      const stageLabels = ['Seed', 'Sprout', 'Growing', 'Harvest Ready'];
       this.els.inspTitle.textContent = `Bed #${plot.index + 1} · ${crop.name}`;
-      this.els.inspBadge.textContent = stageLabels[plot.stage] + (plot.marigoldBoost ? ' · Aura +25%' : '');
-      this.els.inspAction.textContent =
-        plot.stage >= 3
-          ? 'Click or Space to Harvest!'
-          : plot.moisture < crop.minMoistureToGrow
-          ? 'Thirsty! Water before night'
-          : `${Math.max(1, Math.ceil(crop.daysToMature - plot.growth))}d to mature`;
+      if (thirsty) {
+        this.els.inspBadge.classList.add('is-alert');
+        this.els.inspBadge.textContent = `Dry · Need ${crop.minMoistureToGrow}%`;
+        this.els.inspAction.textContent = 'Paused overnight — Water now!';
+      } else if (plot.stage >= 3) {
+        const val = s.getCropSellPrice(plot.cropId, plot.marigoldBoost);
+        this.els.inspBadge.classList.add('is-ready');
+        this.els.inspBadge.textContent = plot.marigoldBoost ? `Ready · ✿ +25% (${val}g)` : `Ready (${val}g)`;
+        this.els.inspAction.textContent = 'Click or Space to Pick!';
+      } else {
+        const auraTag = plot.cropId === 'marigold' && plot.stage >= 2
+          ? ' · ✿ Spreading +25%'
+          : plot.marigoldBoost
+          ? ' · ✿ +25%'
+          : '';
+        this.els.inspBadge.textContent = stageLabels[plot.stage] + auraTag;
+        this.els.inspAction.textContent = `${Math.max(1, Math.ceil(crop.daysToMature - plot.growth))}d to mature`;
+      }
     } else {
-      this.els.inspTitle.textContent = `Bed #${plot.index + 1} · Open Loam Soil`;
-      this.els.inspBadge.textContent = plot.marigoldBoost ? 'Marigold Aura +25%' : 'Empty Bed';
+      this.els.inspTitle.textContent = `Bed #${plot.index + 1} · Open Soil`;
+      this.els.inspBadge.textContent = plot.marigoldBoost ? '✿ Aura +25% Active' : 'Empty Bed';
       this.els.inspAction.textContent =
         s.selectedTool === 'tend'
-          ? `Click or Space to Sow ${getCrop(s.selectedSeed).shortName}`
+          ? `Click to Sow ${getCrop(s.selectedSeed).shortName}${s.selectedSeed === 'marigold' ? ' (+25% neighbors)' : ''}`
           : s.selectedTool === 'compost'
-          ? 'Click or Space to Add Compost'
-          : 'Switch to [2] Plant or Water';
+          ? 'Click or Space to Compost'
+          : 'Switch to [2] Sow or Water';
     }
 
     this.els.inspMoisture.textContent = `Moisture ${Math.round(plot.moisture)}%`;

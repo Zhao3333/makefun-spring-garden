@@ -79,11 +79,13 @@ export class GardenState {
     this.seedStarterLayout();
 
     this.effects = []; // Floating text / water splashes / harvest pops
+    this.banner = null; // Stage milestone card (Fair 1.5x sale, Order delivered, New Day)
+    this.bannerPaused = false;
     this.canAnim = {
       active: false,
       plotIndex: 5,
       timer: 0,
-      duration: 0.52,
+      duration: 0.95,
     };
     this.dayTransition = {
       active: false,
@@ -139,6 +141,70 @@ export class GardenState {
 
   getCurrentOrder() {
     return getOrderForIndex(this.orderIndex);
+  }
+
+  getNextFairInfo() {
+    const today = this.getTodayInfo();
+    if (today.isFair) {
+      return {
+        isToday: true,
+        day: today.day,
+        featuredCrops: today.featuredCrops,
+        featuredNames: today.featuredCrops.map((id) => getCrop(id).shortName),
+      };
+    }
+    const nextFairDay = this.day < 6 ? 6 : 12;
+    const fairEntry = this.schedule[nextFairDay - 1];
+    return {
+      isToday: false,
+      day: nextFairDay,
+      featuredCrops: fairEntry.featuredCrops,
+      featuredNames: fairEntry.featuredCrops.map((id) => getCrop(id).shortName),
+    };
+  }
+
+  isPlotThirsty(plot) {
+    if (!plot || !plot.cropId || plot.stage >= 3) return false;
+    const crop = getCrop(plot.cropId);
+    return Boolean(crop && plot.moisture < crop.minMoistureToGrow);
+  }
+
+  getMarigoldSources() {
+    const sources = [];
+    for (const plot of this.plots) {
+      if (plot.cropId === 'marigold' && plot.stage >= 2) {
+        sources.push({
+          sourceIndex: plot.index,
+          targets: getNeighborIndices(plot.index),
+        });
+      }
+    }
+    return sources;
+  }
+
+  getOrderNeedSet() {
+    const order = this.getCurrentOrder();
+    const allNeeded = new Set(Object.keys(order.req));
+    const missing = new Set();
+    for (const [cropId, need] of Object.entries(order.req)) {
+      if ((this.harvest[cropId] ?? 0) < need) missing.add(cropId);
+    }
+    return { allNeeded, missing };
+  }
+
+  setBanner(banner) {
+    this.banner = {
+      id: Math.random(),
+      age: 0,
+      duration: banner.duration ?? 3.0,
+      ...banner,
+    };
+  }
+
+  dismissBanner() {
+    if (!this.banner) return;
+    this.banner = null;
+    this.notify();
   }
 
   isCropFeaturedToday(cropId) {
@@ -253,7 +319,7 @@ export class GardenState {
       active: true,
       plotIndex: index,
       timer: 0,
-      duration: 0.55,
+      duration: 0.95,
     };
     this.pushEffect({
       kind: 'water',
@@ -423,13 +489,21 @@ export class GardenState {
     const qty = this.harvest[cropId] ?? 0;
     if (qty <= 0) return { ok: false };
     const crop = getCrop(cropId);
+    const isFair = this.isCropFeaturedToday(cropId);
     const unit = this.getCropSellPrice(cropId, false);
     const earned = unit * qty;
     this.harvest[cropId] = 0;
     this.coins += earned;
+    this.setBanner({
+      kind: isFair ? 'fair-sale' : 'sale',
+      title: isFair ? 'MARKET FAIR SALE · 1.5×' : 'HARVEST SOLD',
+      detail: `${qty}× ${crop.name} @ ${unit}g each`,
+      reward: `+${earned}g`,
+      duration: 3.6,
+    });
     this.chronicle = {
-      badge: 'Sold',
-      text: `Sold ${qty}x ${crop.name} for ${earned}g${this.isCropFeaturedToday(cropId) ? ' (Market Fair 1.5x!)' : ''}.`,
+      badge: isFair ? 'Fair 1.5× Sale' : 'Sold',
+      text: `Sold ${qty}x ${crop.name} for ${earned}g${isFair ? ' (Market Fair 1.5x!)' : ''}.`,
     };
     this.notify();
     return { ok: true, earned };
@@ -438,18 +512,31 @@ export class GardenState {
   sellAllHarvest() {
     let totalEarned = 0;
     let totalItems = 0;
+    let fairItems = 0;
+    const soldParts = [];
     for (const cropId of CROP_ORDER) {
       const qty = this.harvest[cropId] ?? 0;
       if (qty > 0) {
         totalItems += qty;
-        totalEarned += this.getCropSellPrice(cropId, false) * qty;
+        const crop = getCrop(cropId);
+        const unit = this.getCropSellPrice(cropId, false);
+        if (this.isCropFeaturedToday(cropId)) fairItems += qty;
+        totalEarned += unit * qty;
+        soldParts.push(`${qty}× ${crop.shortName}`);
         this.harvest[cropId] = 0;
       }
     }
     if (totalItems === 0) return { ok: false };
     this.coins += totalEarned;
+    this.setBanner({
+      kind: fairItems > 0 ? 'fair-sale' : 'sale',
+      title: fairItems > 0 ? 'MARKET FAIR SALE · 1.5×' : 'BASKET SOLD',
+      detail: soldParts.join(' · '),
+      reward: `+${totalEarned}g`,
+      duration: 3.6,
+    });
     this.chronicle = {
-      badge: 'Market Sale',
+      badge: fairItems > 0 ? 'Fair 1.5× Sale' : 'Market Sale',
       text: `Sold ${totalItems} harvested crops for ${totalEarned}g.`,
     };
     this.notify();
@@ -471,6 +558,14 @@ export class GardenState {
     this.compostCount += order.bonusCompost;
     this.seasonScore += order.bonusCoins;
     this.orderIndex += 1;
+    const nextOrder = this.getCurrentOrder();
+    this.setBanner({
+      kind: 'order',
+      title: 'ORDER DELIVERED',
+      detail: `${order.title} · Next: ${nextOrder.title}`,
+      reward: `+${order.bonusCoins}g · +${order.bonusCompost} Compost`,
+      duration: 4.0,
+    });
     this.chronicle = {
       badge: 'Order Complete',
       text: `Delivered "${order.title}"! Earned +${order.bonusCoins}g and +${order.bonusCompost} organic compost.`,
@@ -563,6 +658,21 @@ export class GardenState {
       badge: `${this.getSeasonName()} Day ${this.day}`,
       text: parts.join(' · '),
     };
+    const bannerDetails = [];
+    if (maturedCount > 0) bannerDetails.push(`${maturedCount} ready`);
+    if (grewCount > 0) bannerDetails.push(`${grewCount} grew`);
+    if (dryCount > 0) bannerDetails.push(`${dryCount} dry-paused`);
+    this.setBanner({
+      kind: today.isFair ? 'fair-day' : 'new-day',
+      title: today.isFair
+        ? `${this.getSeasonName().toUpperCase()} DAY ${this.day} · MARKET FAIR ×1.5`
+        : `${this.getSeasonName().toUpperCase()} DAY ${this.day} · ${today.weather.label.toUpperCase()}`,
+      detail: bannerDetails.length ? bannerDetails.join(' · ') : today.weather.note,
+      reward: today.isFair
+        ? `1.5× ${today.featuredCrops.map((id) => getCrop(id).shortName).join(' & ')}`
+        : `${today.weather.label} Weather`,
+      duration: 2.8,
+    });
     this.notify();
     return { grewCount, maturedCount, dryCount };
   }
