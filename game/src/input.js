@@ -91,7 +91,7 @@ export function bindGardenInput(canvas, state, audio) {
       state.setTool('tend');
     } else if (key === '3') {
       state.setTool('compost');
-    } else if (key >= '4' && key <= '8') {
+    } else if (key >= '4' && key <= '9') {
       const idx = Number(key) - 4;
       if (CROP_ORDER[idx]) state.setSeed(CROP_ORDER[idx]);
     } else if (key === 'q') {

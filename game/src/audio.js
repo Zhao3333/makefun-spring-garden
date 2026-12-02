@@ -43,26 +43,27 @@ export class SoundEngine {
   }
 
   playWater() {
-    this.playTone(440, 0.09, 'sine', 0.06, 0);
-    this.playTone(587, 0.11, 'sine', 0.055, 0.055);
-    this.playTone(740, 0.12, 'triangle', 0.045, 0.11);
+    this.playTone(460, 0.09, 'sine', 0.06, 0);
+    this.playTone(612, 0.11, 'sine', 0.055, 0.05);
+    this.playTone(768, 0.13, 'triangle', 0.045, 0.105);
   }
 
   playPlant() {
-    this.playTone(230, 0.08, 'triangle', 0.07, 0);
-    this.playTone(310, 0.09, 'sine', 0.05, 0.04);
+    this.playTone(220, 0.08, 'triangle', 0.07, 0);
+    this.playTone(320, 0.1, 'sine', 0.055, 0.045);
   }
 
   playHarvest() {
     this.playTone(523.25, 0.11, 'triangle', 0.07, 0);
-    this.playTone(659.25, 0.12, 'triangle', 0.07, 0.06);
-    this.playTone(783.99, 0.16, 'sine', 0.075, 0.12);
+    this.playTone(659.25, 0.12, 'triangle', 0.07, 0.055);
+    this.playTone(783.99, 0.16, 'sine', 0.075, 0.11);
+    this.playTone(1046.5, 0.18, 'sine', 0.045, 0.16);
   }
 
   playNextDay() {
     this.playTone(392, 0.16, 'sine', 0.055, 0);
-    this.playTone(493.88, 0.18, 'sine', 0.055, 0.09);
-    this.playTone(587.33, 0.24, 'triangle', 0.05, 0.18);
+    this.playTone(493.88, 0.18, 'sine', 0.055, 0.085);
+    this.playTone(587.33, 0.24, 'triangle', 0.05, 0.17);
   }
 
   playCoin() {

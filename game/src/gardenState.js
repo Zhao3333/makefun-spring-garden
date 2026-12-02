@@ -5,6 +5,7 @@ export const GRID_COLS = 4;
 export const GRID_ROWS = 3;
 export const PLOT_COUNT = GRID_COLS * GRID_ROWS;
 export const MAX_CAN_WATER = 8;
+export const RICH_SOIL_THRESHOLD = 74;
 
 function createEmptyPlot(index) {
   return {
@@ -14,11 +15,13 @@ function createEmptyPlot(index) {
     cropId: null,
     growth: 0,
     stage: 0, // 0: seed, 1: sprout, 2: budding/vine, 3: mature
-    moisture: 52,
+    moisture: 54,
     fertility: 66,
     wateredToday: false,
     marigoldBoost: false,
+    mintShield: false,
     fertilizedToday: false,
+    justGrew: false,
   };
 }
 
@@ -26,12 +29,12 @@ function stageFromProgress(crop, growth) {
   if (!crop) return 0;
   const ratio = growth / crop.daysToMature;
   if (ratio >= 1) return 3;
-  if (ratio >= 0.6) return 2;
-  if (ratio >= 0.25) return 1;
+  if (ratio >= 0.58) return 2;
+  if (ratio >= 0.24) return 1;
   return 0;
 }
 
-function getNeighborIndices(index) {
+export function getNeighborIndices(index) {
   const row = Math.floor(index / GRID_COLS);
   const col = index % GRID_COLS;
   const list = [];
@@ -47,28 +50,31 @@ export class GardenState {
     this.seasonIndex = 0;
     this.day = 1;
     this.schedule = buildSeasonSchedule(this.seasonIndex);
-    this.coins = 48;
+    this.coins = 54;
     this.seasonScore = 0;
     this.canWater = MAX_CAN_WATER;
     this.compostCount = 2;
     this.selectedTool = 'water'; // 'water' | 'tend' | 'compost'
     this.selectedSeed = 'radish';
-    this.selectedPlot = 5;
+    this.selectedPlot = 6;
     this.hoveredPlot = -1;
     this.hoverBarrel = false;
     this.orderIndex = 0;
     this.muted = false;
+    this.totalHarvested = 0;
 
     this.seeds = {
       radish: 4,
+      dewmint: 2,
       snappea: 2,
       marigold: 2,
-      squash: 1,
+      squash: 2,
       moonmelon: 1,
     };
 
     this.harvest = {
       radish: 0,
+      dewmint: 0,
       snappea: 0,
       marigold: 0,
       squash: 0,
@@ -78,14 +84,15 @@ export class GardenState {
     this.plots = Array.from({ length: PLOT_COUNT }, (_, idx) => createEmptyPlot(idx));
     this.seedStarterLayout();
 
-    this.effects = []; // Floating text / water splashes / harvest pops
-    this.banner = null; // Stage milestone card (Fair 1.5x sale, Order delivered, New Day)
+    this.effects = []; // Floating labels and tactile feedback pops
+    this.particles = []; // Soil crumbs, water droplets, petals, harvest sparks
+    this.banner = null; // Non-intrusive milestone toast above the beds
     this.bannerPaused = false;
     this.canAnim = {
       active: false,
-      plotIndex: 5,
+      plotIndex: 6,
       timer: 0,
-      duration: 0.95,
+      duration: 1.05,
     };
     this.dayTransition = {
       active: false,
@@ -94,19 +101,19 @@ export class GardenState {
     };
     this.chronicle = {
       badge: 'Spring Day 1',
-      text: 'Soil is cool with morning dew. Water beds, sow seeds, and plan harvests for the Day 6 Market Fair.',
+      text: 'Morning dew softens the beds. Pair Marigold (+25% value) and Dewmint (-35% drying) while timing Day 6 Market Fair.',
     };
     this.listeners = new Set();
-    this.recomputeAuras();
+    this.recomputeCompanionAuras();
   }
 
   seedStarterLayout() {
-    // Give the garden an inviting lived-in opening while leaving plenty of beds open to sow.
     const starters = [
-      { idx: 1, cropId: 'radish', growth: 1, moisture: 38, fertility: 72 },
-      { idx: 2, cropId: 'snappea', growth: 1, moisture: 68, fertility: 68 },
-      { idx: 5, cropId: 'marigold', growth: 1.4, moisture: 62, fertility: 70 },
-      { idx: 8, cropId: 'squash', growth: 0.9, moisture: 34, fertility: 64 },
+      { idx: 1, cropId: 'radish', growth: 1.0, moisture: 46, fertility: 72 },
+      { idx: 2, cropId: 'snappea', growth: 1.1, moisture: 68, fertility: 70 },
+      { idx: 5, cropId: 'marigold', growth: 1.8, moisture: 64, fertility: 74 },
+      { idx: 8, cropId: 'squash', growth: 1.0, moisture: 42, fertility: 68 },
+      { idx: 10, cropId: 'dewmint', growth: 1.2, moisture: 62, fertility: 66 },
     ];
     for (const s of starters) {
       const p = this.plots[s.idx];
@@ -117,9 +124,10 @@ export class GardenState {
       p.moisture = s.moisture;
       p.fertility = s.fertility;
     }
-    this.plots[4].moisture = 28;
-    this.plots[6].moisture = 74;
+    this.plots[4].moisture = 32;
+    this.plots[6].moisture = 70;
     this.plots[6].fertility = 82;
+    this.plots[11].moisture = 30;
   }
 
   subscribe(fn) {
@@ -169,10 +177,27 @@ export class GardenState {
     return Boolean(crop && plot.moisture < crop.minMoistureToGrow);
   }
 
+  isPlotRichSoil(plot) {
+    return Boolean(plot && plot.fertility >= RICH_SOIL_THRESHOLD);
+  }
+
   getMarigoldSources() {
     const sources = [];
     for (const plot of this.plots) {
       if (plot.cropId === 'marigold' && plot.stage >= 2) {
+        sources.push({
+          sourceIndex: plot.index,
+          targets: getNeighborIndices(plot.index),
+        });
+      }
+    }
+    return sources;
+  }
+
+  getMintSources() {
+    const sources = [];
+    for (const plot of this.plots) {
+      if (plot.cropId === 'dewmint' && plot.stage >= 2) {
         sources.push({
           sourceIndex: plot.index,
           targets: getNeighborIndices(plot.index),
@@ -196,7 +221,7 @@ export class GardenState {
     this.banner = {
       id: Math.random(),
       age: 0,
-      duration: banner.duration ?? 3.0,
+      duration: banner.duration ?? 3.6,
       ...banner,
     };
   }
@@ -212,7 +237,7 @@ export class GardenState {
     return today.isFair && today.featuredCrops.includes(cropId);
   }
 
-  getCropSellPrice(cropId, hasAuraBonus = false) {
+  getCropSellPrice(cropId, hasAuraBonus = false, hasRichSoil = false) {
     const crop = getCrop(cropId);
     if (!crop) return 0;
     let price = crop.sellPrice;
@@ -222,17 +247,27 @@ export class GardenState {
     if (hasAuraBonus) {
       price = Math.round(price * 1.25);
     }
+    if (hasRichSoil) {
+      price = Math.round(price * 1.15);
+    }
     return price;
   }
 
-  recomputeAuras() {
+  recomputeCompanionAuras() {
     for (const plot of this.plots) {
       plot.marigoldBoost = false;
+      plot.mintShield = false;
     }
     for (const plot of this.plots) {
       if (plot.cropId === 'marigold' && plot.stage >= 2) {
         for (const nIdx of getNeighborIndices(plot.index)) {
           this.plots[nIdx].marigoldBoost = true;
+        }
+      }
+      if (plot.cropId === 'dewmint' && plot.stage >= 2) {
+        plot.mintShield = true;
+        for (const nIdx of getNeighborIndices(plot.index)) {
+          this.plots[nIdx].mintShield = true;
         }
       }
     }
@@ -242,9 +277,27 @@ export class GardenState {
     this.effects.push({
       id: Math.random(),
       age: 0,
-      duration: effect.duration ?? 0.9,
+      duration: effect.duration ?? 1.05,
       ...effect,
     });
+  }
+
+  spawnParticles(kind, plotIndex, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 28 + Math.random() * 54;
+      this.particles.push({
+        kind,
+        plotIndex,
+        ox: (Math.random() - 0.5) * 34,
+        oy: (Math.random() - 0.5) * 18,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 36,
+        size: 2.4 + Math.random() * 2.6,
+        age: 0,
+        duration: 0.55 + Math.random() * 0.35,
+      });
+    }
   }
 
   setTool(tool) {
@@ -290,10 +343,10 @@ export class GardenState {
       return { ok: false, kind: 'noop' };
     }
     this.canWater = MAX_CAN_WATER;
-    this.pushEffect({ kind: 'barrel-splash', text: 'Can Refilled 8/8', color: '#2b7ba4' });
+    this.pushEffect({ kind: 'barrel-splash', text: 'Refilled 8/8', color: '#1d6c92' });
     this.chronicle = {
       badge: 'Rain Barrel',
-      text: 'Dipped the watering can into the stone rain barrel. Water restored to 8/8.',
+      text: 'Dipped the copper can into the oak rain barrel. Water restored to 8/8.',
     };
     this.notify();
     return { ok: true, kind: 'refill' };
@@ -313,19 +366,21 @@ export class GardenState {
     }
     this.canWater -= 1;
     const before = plot.moisture;
-    plot.moisture = Math.min(100, plot.moisture + 42);
+    plot.moisture = Math.min(100, plot.moisture + 44);
     plot.wateredToday = true;
     this.canAnim = {
       active: true,
       plotIndex: index,
       timer: 0,
-      duration: 0.95,
+      duration: 1.05,
     };
+    this.spawnParticles('water', index, 14);
+    const gained = Math.round(plot.moisture - before);
     this.pushEffect({
       kind: 'water',
       plotIndex: index,
-      text: plot.moisture - before >= 1 ? `+${Math.round(plot.moisture - before)}% Moisture` : 'Freshly Watered',
-      color: '#1e6e96',
+      text: gained >= 1 ? `+${gained}% Dew` : 'Soaked',
+      color: '#1b6d94',
     });
     this.chronicle = {
       badge: 'Watered',
@@ -352,12 +407,14 @@ export class GardenState {
     plot.cropId = cropId;
     plot.growth = 0;
     plot.stage = 0;
-    this.recomputeAuras();
+    plot.justGrew = false;
+    this.recomputeCompanionAuras();
+    this.spawnParticles('soil', index, 10);
     this.pushEffect({
       kind: 'plant',
       plotIndex: index,
-      text: `Planted ${crop.shortName}`,
-      color: '#4e753d',
+      text: `Sowed ${crop.shortName}`,
+      color: '#3f6e34',
     });
     this.chronicle = {
       badge: 'Planted',
@@ -380,24 +437,25 @@ export class GardenState {
     }
     if (plot.fertility >= 98) {
       this.chronicle = {
-        badge: 'Rich Soil',
+        badge: 'Rich Loam',
         text: `Bed #${index + 1} is already peak fertility (${Math.round(plot.fertility)}%).`,
       };
       this.notify();
       return { ok: false, kind: 'noop' };
     }
     this.compostCount -= 1;
-    plot.fertility = Math.min(100, plot.fertility + 35);
+    plot.fertility = Math.min(100, plot.fertility + 36);
     plot.fertilizedToday = true;
+    this.spawnParticles('compost', index, 12);
     this.pushEffect({
       kind: 'compost',
       plotIndex: index,
-      text: `+35% Fertility`,
-      color: '#79522d',
+      text: '+36% Rich Loam',
+      color: '#7a4d22',
     });
     this.chronicle = {
       badge: 'Composted',
-      text: `Spread rich compost on Bed #${index + 1} (Fertility now ${Math.round(plot.fertility)}%).`,
+      text: `Spread organic compost on Bed #${index + 1} (Fertility ${Math.round(plot.fertility)}% — Rich Loam bonus active!).`,
     };
     this.notify();
     return { ok: true, kind: 'compost' };
@@ -408,32 +466,44 @@ export class GardenState {
     if (!plot || !plot.cropId || plot.stage < 3) return { ok: false };
     const crop = getCrop(plot.cropId);
     const hasAura = plot.marigoldBoost;
-    const count = 1;
-    this.harvest[plot.cropId] = (this.harvest[plot.cropId] ?? 0) + count;
-    const estValue = this.getCropSellPrice(plot.cropId, hasAura);
-    this.seasonScore += estValue;
+    const hasRich = this.isPlotRichSoil(plot);
+    const baseFairPrice = this.getCropSellPrice(plot.cropId, false, false);
+    const fullPrice = this.getCropSellPrice(plot.cropId, hasAura, hasRich);
+    const qualityTip = Math.max(0, fullPrice - baseFairPrice);
+
+    this.harvest[plot.cropId] = (this.harvest[plot.cropId] ?? 0) + 1;
+    this.totalHarvested += 1;
+    this.seasonScore += fullPrice;
+    if (qualityTip > 0) {
+      this.coins += qualityTip;
+    }
 
     if (crop.regrowStage !== null) {
       plot.stage = crop.regrowStage;
       plot.growth = crop.daysToMature - 2;
-      plot.fertility = Math.max(20, plot.fertility - 12);
+      plot.fertility = Math.max(24, plot.fertility - 10);
+      plot.justGrew = false;
     } else {
       plot.cropId = null;
       plot.growth = 0;
       plot.stage = 0;
-      plot.fertility = Math.max(15, plot.fertility - 18);
+      plot.fertility = Math.max(20, plot.fertility - 16);
+      plot.justGrew = false;
     }
 
-    this.recomputeAuras();
+    this.recomputeCompanionAuras();
+    this.spawnParticles('harvest', index, 16);
+    const bonusNote = qualityTip > 0 ? ` (+${qualityTip}g bonus)` : '';
     this.pushEffect({
       kind: 'harvest',
       plotIndex: index,
-      text: `+1 ${crop.shortName}${hasAura ? ' (Aura!)' : ''}`,
-      color: '#b45a25',
+      text: `+1 ${crop.shortName}${bonusNote}`,
+      color: '#a84b18',
+      duration: 1.35,
     });
     this.chronicle = {
       badge: 'Harvested',
-      text: `Picked ${crop.name} into your Harvest Basket (worth ${estValue}g${hasAura ? ' with Marigold Aura' : ''}).`,
+      text: `Picked ${crop.name} into Harvest Basket (${fullPrice}g value${hasAura ? ' · Marigold Aura' : ''}${hasRich ? ' · Rich Loam' : ''}).`,
     };
     this.notify();
     return { ok: true, kind: 'harvest' };
@@ -444,7 +514,7 @@ export class GardenState {
     if (!plot) return { ok: false };
     this.selectedPlot = index;
 
-    // Mature crops always harvest promptly on click regardless of tool.
+    // Mature crops always harvest immediately on click regardless of active tool.
     if (plot.cropId && plot.stage >= 3) {
       return this.harvestPlot(index);
     }
@@ -455,7 +525,6 @@ export class GardenState {
     if (this.selectedTool === 'compost') {
       return this.applyCompost(index);
     }
-    // 'tend' tool: plant empty bed, or water an existing growing crop if can has water
     if (plot.cropId === null) {
       return this.plantSeed(index, this.selectedSeed);
     }
@@ -468,7 +537,7 @@ export class GardenState {
     if (this.coins < crop.seedCost) {
       this.chronicle = {
         badge: 'Treasury Low',
-        text: `Need ${crop.seedCost}g to buy a ${crop.name} seed. Harvest and sell crops first!`,
+        text: `Need ${crop.seedCost}g to buy ${crop.name} seeds. Harvest and sell crops first!`,
       };
       this.notify();
       return { ok: false };
@@ -479,7 +548,7 @@ export class GardenState {
     this.selectedTool = 'tend';
     this.chronicle = {
       badge: 'Seed Bought',
-      text: `Purchased 1 ${crop.name} seed for ${crop.seedCost}g.`,
+      text: `Purchased 1 ${crop.name} seed packet for ${crop.seedCost}g.`,
     };
     this.notify();
     return { ok: true };
@@ -490,20 +559,20 @@ export class GardenState {
     if (qty <= 0) return { ok: false };
     const crop = getCrop(cropId);
     const isFair = this.isCropFeaturedToday(cropId);
-    const unit = this.getCropSellPrice(cropId, false);
+    const unit = this.getCropSellPrice(cropId, false, false);
     const earned = unit * qty;
     this.harvest[cropId] = 0;
     this.coins += earned;
     this.setBanner({
       kind: isFair ? 'fair-sale' : 'sale',
       title: isFair ? 'MARKET FAIR SALE · 1.5×' : 'HARVEST SOLD',
-      detail: `${qty}× ${crop.name} @ ${unit}g each`,
+      detail: `${qty}× ${crop.name} @ ${unit}g`,
       reward: `+${earned}g`,
-      duration: 3.6,
+      duration: 3.8,
     });
     this.chronicle = {
       badge: isFair ? 'Fair 1.5× Sale' : 'Sold',
-      text: `Sold ${qty}x ${crop.name} for ${earned}g${isFair ? ' (Market Fair 1.5x!)' : ''}.`,
+      text: `Sold ${qty}× ${crop.name} for ${earned}g${isFair ? ' (Market Fair 1.5×!)' : ''}.`,
     };
     this.notify();
     return { ok: true, earned };
@@ -519,7 +588,7 @@ export class GardenState {
       if (qty > 0) {
         totalItems += qty;
         const crop = getCrop(cropId);
-        const unit = this.getCropSellPrice(cropId, false);
+        const unit = this.getCropSellPrice(cropId, false, false);
         if (this.isCropFeaturedToday(cropId)) fairItems += qty;
         totalEarned += unit * qty;
         soldParts.push(`${qty}× ${crop.shortName}`);
@@ -533,7 +602,7 @@ export class GardenState {
       title: fairItems > 0 ? 'MARKET FAIR SALE · 1.5×' : 'BASKET SOLD',
       detail: soldParts.join(' · '),
       reward: `+${totalEarned}g`,
-      duration: 3.6,
+      duration: 3.8,
     });
     this.chronicle = {
       badge: fairItems > 0 ? 'Fair 1.5× Sale' : 'Market Sale',
@@ -564,7 +633,7 @@ export class GardenState {
       title: 'ORDER DELIVERED',
       detail: `${order.title} · Next: ${nextOrder.title}`,
       reward: `+${order.bonusCoins}g · +${order.bonusCompost} Compost`,
-      duration: 4.0,
+      duration: 4.2,
     });
     this.chronicle = {
       badge: 'Order Complete',
@@ -580,54 +649,57 @@ export class GardenState {
     let maturedCount = 0;
     let dryCount = 0;
 
-    // Apply overnight moisture evolution, growth, and soil restoration.
     for (const plot of this.plots) {
       const crop = getCrop(plot.cropId);
       const moistureBeforeDry = plot.moisture;
+      plot.justGrew = false;
 
       if (crop) {
         if (moistureBeforeDry >= crop.minMoistureToGrow) {
           let step = 1;
-          if (plot.fertility >= 70 && moistureBeforeDry >= 65) {
+          if (plot.fertility >= RICH_SOIL_THRESHOLD && moistureBeforeDry >= 62) {
             step = 1.25;
-          } else if (plot.fertility < 35) {
-            step = 0.75;
+          } else if (plot.fertility < 34) {
+            step = 0.78;
           }
           const prevStage = plot.stage;
           plot.growth = Math.min(crop.daysToMature, plot.growth + step);
           plot.stage = stageFromProgress(crop, plot.growth);
           if (plot.stage > prevStage) {
             grewCount += 1;
+            plot.justGrew = true;
             if (plot.stage === 3) maturedCount += 1;
           }
         } else {
           dryCount += 1;
         }
       } else {
-        // Resting empty beds naturally regenerate fertility.
-        plot.fertility = Math.min(100, plot.fertility + 10);
-      }
-
-      if (plot.marigoldBoost) {
         plot.fertility = Math.min(100, plot.fertility + 12);
       }
 
-      // Moisture carryover into the new day
+      if (plot.marigoldBoost) {
+        plot.fertility = Math.min(100, plot.fertility + 10);
+      }
+
+      // Moisture carryover into the next day with Dewmint & hardy-leaf conservation
       let evap = prevWeather.evaporation;
-      if (crop && crop.windResistant && prevWeather.id === 'breezy') {
+      if (plot.mintShield && evap > 0) {
         evap = Math.round(evap * 0.65);
+      }
+      if (crop && crop.windResistant && prevWeather.id === 'breezy') {
+        evap = Math.round(evap * 0.7);
       }
       if (!crop && evap > 0) {
         evap = Math.round(evap * 0.75);
       }
 
-      plot.moisture = Math.max(8, Math.min(100, plot.moisture - evap + prevWeather.rainGain));
+      plot.moisture = Math.max(10, Math.min(100, plot.moisture - evap + prevWeather.rainGain));
       plot.wateredToday = false;
       plot.fertilizedToday = false;
     }
 
     if (prevWeather.rainGain > 0) {
-      this.canWater = Math.min(MAX_CAN_WATER, this.canWater + 3);
+      this.canWater = Math.min(MAX_CAN_WATER, this.canWater + 4);
     }
 
     if (this.day >= DAYS_PER_SEASON) {
@@ -638,18 +710,18 @@ export class GardenState {
       this.day += 1;
     }
 
-    this.recomputeAuras();
-    this.dayTransition = { active: true, timer: 0, duration: 0.5 };
+    this.recomputeCompanionAuras();
+    this.dayTransition = { active: true, timer: 0, duration: 0.45 };
 
     const today = this.getTodayInfo();
     const parts = [];
     if (prevWeather.rainGain > 0) parts.push('Overnight rain soaked all beds');
     if (maturedCount > 0) parts.push(`${maturedCount} crop${maturedCount > 1 ? 's' : ''} ready to harvest`);
-    else if (grewCount > 0) parts.push(`${grewCount} crop${grewCount > 1 ? 's' : ''} grew overnight`);
-    if (dryCount > 0) parts.push(`${dryCount} thirsty bed${dryCount > 1 ? 's' : ''} paused growth`);
+    if (grewCount > 0) parts.push(`${grewCount} bed${grewCount > 1 ? 's' : ''} advanced overnight`);
+    if (dryCount > 0) parts.push(`${dryCount} bed${dryCount > 1 ? 's' : ''} need water`);
     if (today.isFair) {
       const fNames = today.featuredCrops.map((id) => getCrop(id).shortName).join(' & ');
-      parts.push(`Market Fair today: 1.5x prices on ${fNames}!`);
+      parts.push(`Market Fair today: 1.5× on ${fNames}`);
     } else {
       parts.push(today.weather.note);
     }
@@ -658,20 +730,22 @@ export class GardenState {
       badge: `${this.getSeasonName()} Day ${this.day}`,
       text: parts.join(' · '),
     };
-    const bannerDetails = [];
-    if (maturedCount > 0) bannerDetails.push(`${maturedCount} ready`);
-    if (grewCount > 0) bannerDetails.push(`${grewCount} grew`);
-    if (dryCount > 0) bannerDetails.push(`${dryCount} dry-paused`);
+
+    const summary = [];
+    if (grewCount > 0) summary.push(`${grewCount} grew`);
+    if (maturedCount > 0) summary.push(`${maturedCount} ready`);
+    if (dryCount > 0) summary.push(`${dryCount} thirsty`);
+
     this.setBanner({
       kind: today.isFair ? 'fair-day' : 'new-day',
       title: today.isFair
         ? `${this.getSeasonName().toUpperCase()} DAY ${this.day} · MARKET FAIR ×1.5`
         : `${this.getSeasonName().toUpperCase()} DAY ${this.day} · ${today.weather.label.toUpperCase()}`,
-      detail: bannerDetails.length ? bannerDetails.join(' · ') : today.weather.note,
+      detail: summary.length ? summary.join(' · ') : today.weather.note,
       reward: today.isFair
         ? `1.5× ${today.featuredCrops.map((id) => getCrop(id).shortName).join(' & ')}`
-        : `${today.weather.label} Weather`,
-      duration: 2.8,
+        : `${today.weather.label} Morning`,
+      duration: 3.4,
     });
     this.notify();
     return { grewCount, maturedCount, dryCount };

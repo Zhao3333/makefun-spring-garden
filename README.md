@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-gardening-game-20261201-2200/Zhao3333/makefun-spring-garden/rank.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
 [![reward](https://make.fun/badge/best-gardening-game-20261201-2200/Zhao3333/makefun-spring-garden/reward.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
 
-**Terracotta & Dew** is an original offline browser gardening game built with vanilla HTML5 Canvas, CSS, ES Modules, and procedural Web Audio. Manage 12 raised beds across 12-day seasons with persistent soil moisture and fertility, 5 distinct crop lifecycles (including regrowing Amber Snap-Peas and companion Sunthread Marigolds), a copper watering can with rain-barrel refills, seasonal weather forecasts, Market Fair 1.5x multipliers, and town basket orders.
+**Terracotta & Dew** is an original offline browser gardening game built with vanilla HTML5 Canvas, CSS, ES Modules, and procedural Web Audio. Manage 12 raised cedar beds across 12-day seasons with persistent soil moisture and fertility, 6 distinct crop lifecycles (Crimson Radish, moisture-saving Silver Dewmint, regrowing Amber Snap-Pea, companion Sunthread Marigold, wind-hardy Lantern Squash, and heirloom Moonbell Melon), a copper watering can with oak rain-barrel refills, seasonal weather forecasts, Market Fair 1.5x multipliers, and town basket orders.
 
 ## Run it
 
@@ -22,7 +22,7 @@ MAKEFUN_OUTPUT_DIR=./out node main.ts
 ## Controls
 
 - **Mouse**: Left-click beds to water, sow, compost, or harvest mature crops; click the left-side Rain Barrel to refill the watering can; scroll wheel to cycle seeds.
-- **Keyboard**: `WASD` / Arrow keys move bed focus, `Space` / `Enter` act, `1`–`3` switch tools, `4`–`8` or `Q` / `E` select seeds, `R` refills water, `N` advances to the next day, `H` opens the Almanac, and `M` toggles audio.
+- **Keyboard**: `WASD` / Arrow keys move bed focus, `Space` / `Enter` act, `1`–`3` switch tools, `4`–`9` or `Q` / `E` select seeds, `R` refills water, `N` advances to the next day, `H` opens the Almanac, and `M` toggles audio.
 
 ---
 

@@ -48,6 +48,13 @@ function bootGame() {
       }
     }
 
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      state.particles[i].age += dt;
+      if (state.particles[i].age >= state.particles[i].duration) {
+        state.particles.splice(i, 1);
+      }
+    }
+
     renderer.render(state, dt);
     requestAnimationFrame(frame);
   }

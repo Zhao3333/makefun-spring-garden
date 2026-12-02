@@ -13,7 +13,7 @@
         <span class="brand-emblem" aria-hidden="true"></span>
         <div class="brand-copy">
           <h1 class="game-title">Terracotta &amp; Dew</h1>
-          <p id="season-day-label" class="season-day-label">Spring · Day 1 of 12</p>
+          <p id="season-day-label" class="season-day-label">Spring · Day 1 of 12 · Dewy</p>
         </div>
       </div>
 
@@ -22,17 +22,17 @@
       <div class="header-actions">
         <div class="stat-pill coins-pill" title="Garden Treasury">
           <span class="stat-label">Coins</span>
-          <strong id="coins-value" class="stat-value">48g</strong>
+          <strong id="coins-value" class="stat-value">54g</strong>
         </div>
         <div class="stat-pill score-pill" title="Total Seasonal Harvest Value">
           <span class="stat-label">Season</span>
           <strong id="score-value" class="stat-value">0 pts</strong>
         </div>
-        <button id="almanac-btn" type="button" class="btn btn-quiet" command="show-modal" commandfor="almanac-dialog" title="Open Plant Almanac &amp; Guide (H)">
+        <button id="almanac-btn" type="button" class="btn btn-quiet" command="show-modal" commandfor="almanac-dialog" title="Open Botanical Almanac (H)">
           Almanac <kbd>H</kbd>
         </button>
         <button id="mute-btn" type="button" class="btn btn-quiet" aria-pressed="false" title="Toggle Sound (M)">
-          Sound On
+          Sound
         </button>
         <button id="end-day-btn" type="button" class="btn btn-primary" title="Advance to Next Day (N)">
           End Day <kbd>N</kbd>
@@ -41,31 +41,35 @@
     </header>
 
     <main class="garden-workspace">
-      <section class="garden-stage-wrap" aria-label="Garden beds and watering barrel">
-        <div id="stage-strategy-bar" class="stage-strategy-bar" aria-label="Active market and order strategy">
+      <section class="garden-stage-wrap" aria-label="Garden beds and oak rain barrel">
+        <div id="stage-strategy-bar" class="stage-strategy-bar" aria-label="Active market and companion strategy">
           <div id="strategy-fair-pill" class="strategy-pill strategy-fair">Next Fair D6 · 1.5× Radish &amp; Squash</div>
-          <div id="strategy-aura-hint" class="strategy-pill strategy-aura">Marigold: +25% Adjacent Beds</div>
-          <div id="strategy-order-pill" class="strategy-pill strategy-order">Order: 0/2 Radish · 0/1 Snap-Pea</div>
+          <div id="strategy-aura-hint" class="strategy-pill strategy-aura">Synergy · ✿ Marigold +25% · 💧 Dewmint -35%</div>
+          <div id="strategy-order-pill" class="strategy-pill strategy-order">Order: 0/2 Radish · 0/1 Dewmint</div>
         </div>
-        <div id="stage-banner-region" class="stage-banner-region" role="region" aria-label="Garden milestone feedback">
-          <div id="stage-banner" class="stage-banner" role="status" aria-live="polite" hidden>
+
+        <div id="stage-banner-region" class="stage-banner-region" role="region" aria-label="Garden milestone notifications">
+          <div id="stage-banner" class="stage-banner" popover="manual" hidden>
             <div class="banner-body">
               <strong id="banner-title" class="banner-title"></strong>
               <span id="banner-detail" class="banner-detail"></span>
             </div>
             <span id="banner-reward" class="banner-reward"></span>
-            <button id="banner-close-btn" type="button" class="banner-close" aria-label="Dismiss notification">×</button>
+            <button id="banner-close-btn" type="button" class="banner-close" popovertarget="stage-banner" popovertargetaction="hide" aria-label="Close notification">×</button>
           </div>
+          <div id="sr-live-region" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
         </div>
-        <canvas id="garden-canvas" width="900" height="584" tabindex="0" aria-label="Interactive 4 by 3 raised garden beds and rain barrel"></canvas>
+
+        <canvas id="garden-canvas" width="976" height="684" tabindex="0" aria-label="Interactive 4 by 3 raised garden beds and rain barrel"></canvas>
+
         <div id="plot-inspector" class="plot-inspector" aria-live="polite">
           <div class="inspector-head">
-            <strong id="insp-title">Bed #1 · Empty Soil</strong>
-            <span id="insp-badge" class="insp-badge">Ready</span>
+            <strong id="insp-title">Bed #7 · Open Soil</strong>
+            <span id="insp-badge" class="insp-badge">Rich Loam</span>
           </div>
           <div class="inspector-metrics">
-            <span id="insp-moisture">Moisture 58%</span>
-            <span id="insp-fertility">Fertility 65%</span>
+            <span id="insp-moisture">Moisture 70%</span>
+            <span id="insp-fertility">Fertility 82%</span>
             <span id="insp-action" class="insp-action">Click or press Space</span>
           </div>
         </div>
@@ -74,7 +78,7 @@
       <aside class="garden-sidebar" aria-label="Garden tools, seeds and harvest inventory">
         <section class="panel tools-panel">
           <div class="panel-header">
-            <h2>Water Can</h2>
+            <h2>Copper Can</h2>
             <span id="can-counter" class="can-counter">8 / 8</span>
           </div>
           <div class="can-meter-row">
@@ -104,7 +108,7 @@
         <section class="panel seeds-panel">
           <div class="panel-header">
             <h2>Seed Pouch</h2>
-            <span class="panel-hint">[4–8] · Q/E</span>
+            <span class="panel-hint">[4–9] · Q/E</span>
           </div>
           <ul id="seed-list" class="inventory-list"></ul>
         </section>
@@ -119,11 +123,11 @@
           <ul id="harvest-list" class="inventory-list compact"></ul>
           <div id="order-card" class="order-card">
             <div class="order-top">
-              <span id="order-title" class="order-title">Town Basket Order</span>
-              <span id="order-reward" class="order-reward">+32g · +1 Compost</span>
+              <span id="order-title" class="order-title">Terrace Salad Basket</span>
+              <span id="order-reward" class="order-reward">+38g · +1 Compost</span>
             </div>
             <div class="order-bottom">
-              <span id="order-reqs" class="order-reqs">2/2 Radish · 1/1 Snap-Pea</span>
+              <span id="order-reqs" class="order-reqs">0/2 Radish · 0/1 Dewmint</span>
               <button id="deliver-order-btn" type="button" class="btn btn-mini" disabled>Deliver</button>
             </div>
           </div>
@@ -132,8 +136,8 @@
     </main>
 
     <footer id="chronicle-bar" class="chronicle-bar" aria-live="polite">
-      <span id="chronicle-badge" class="chronicle-badge">Morning Dew</span>
-      <span id="chronicle-text" class="chronicle-text">Welcome to Spring Day 1. Plant seeds, keep beds moist with your copper can, and aim for Market Fair days!</span>
+      <span id="chronicle-badge" class="chronicle-badge">Spring Day 1</span>
+      <span id="chronicle-text" class="chronicle-text">Morning dew softens the beds. Keep soil moist overnight and aim for Day 6 Market Fair.</span>
     </footer>
   </div>
 
@@ -147,9 +151,10 @@
       </div>
       <div class="almanac-body">
         <section class="almanac-section">
-          <h2>Seasonal Rhythm</h2>
-          <p>Each season spans 12 days. Soil moisture and fertility carry across nights: Sunny days dry beds moderately (-36%), Breezy days dry faster (-46%), Dewy mornings retain moisture (-20%), and Rainy days naturally soak every bed (+62%).</p>
-          <p>Days <strong>6</strong> and <strong>12</strong> host the <strong>Market Fair</strong>, paying <strong>1.5x</strong> coins for featured crops marked on the calendar bar.</p>
+          <h2>Seasonal Rhythm &amp; Soil Ecology</h2>
+          <p>Each season lasts 12 days across Spring, Summer, and Autumn. Soil moisture and fertility carry across nights: Sunny (-34%), Breezy (-44%), Dewy (-18%), and Rainy (+60% moisture &amp; refills can).</p>
+          <p><strong>Companion Synergy:</strong> Blooming <strong>Sunthread Marigold</strong> lifts adjacent harvest values by <strong>+25%</strong> and enriches soil; <strong>Silver Dewmint</strong> cuts evaporation by <strong>-35%</strong> on itself and adjacent beds. Beds with <strong>74%+ fertility</strong> grant a <strong>+15% Rich Loam</strong> harvest bonus and faster growth.</p>
+          <p>Days <strong>6</strong> and <strong>12</strong> host the <strong>Market Fair</strong>, paying <strong>1.5×</strong> coins on featured seasonal crops.</p>
         </section>
         <section class="almanac-section">
           <h2>Crop Profiles</h2>
@@ -157,8 +162,8 @@
         </section>
         <section class="almanac-section">
           <h2>Keyboard &amp; Mouse Controls</h2>
-          <p><strong>Left-click</strong> a bed to apply your selected tool (or click mature crops with any tool to harvest, and click empty dry beds with Plant/Pick to sow). Click the <strong>Rain Barrel</strong> on the left side of the garden or press <kbd>R</kbd> to refill your watering can.</p>
-          <p><strong>WASD / Arrow Keys</strong> move focus · <strong>Space / Enter</strong> acts · <strong>1–3</strong> switch tools · <strong>4–8</strong> or <strong>Q/E</strong> select seeds · <strong>N</strong> ends the day · <strong>M</strong> toggles sound.</p>
+          <p><strong>Left-click</strong> any bed to water, sow, compost, or harvest mature crops immediately. Click the <strong>Rain Barrel</strong> on the left or press <kbd>R</kbd> to refill your copper can.</p>
+          <p><strong>WASD / Arrows</strong> move focus · <strong>Space / Enter</strong> acts · <strong>1–3</strong> switch tools · <strong>4–9</strong> or <strong>Q/E</strong> select seeds · <strong>N</strong> ends the day · <strong>M</strong> toggles sound.</p>
         </section>
       </div>
     </div>

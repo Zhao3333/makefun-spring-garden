@@ -5,39 +5,35 @@ export const WEATHER_PROFILES = {
   sunny: {
     id: 'sunny',
     label: 'Sunny',
-    icon: '\u2600',
-    evaporation: 36,
+    evaporation: 34,
     rainGain: 0,
-    note: 'Warm sun dries soil at a steady pace (-36% moisture).',
+    note: 'Warm sun dries beds moderately (-34% moisture).',
   },
   dewy: {
     id: 'dewy',
     label: 'Dewy',
-    icon: '\uD83D\uDCA7',
-    evaporation: 20,
+    evaporation: 18,
     rainGain: 0,
-    note: 'Cool morning mist preserves moisture (-20% moisture).',
+    note: 'Cool morning mist keeps beds moist (-18% moisture).',
   },
   breezy: {
     id: 'breezy',
     label: 'Breezy',
-    icon: '\uD83C\uDF43',
-    evaporation: 46,
+    evaporation: 44,
     rainGain: 0,
-    note: 'Dry wind pulls moisture faster (-46%, hardy squash loses less).',
+    note: 'Dry wind pulls moisture faster (-44%, Dewmint & Squash resist).',
   },
   rainy: {
     id: 'rainy',
     label: 'Rainy',
-    icon: '\uD83C\uDF27',
     evaporation: 0,
-    rainGain: 62,
-    note: 'Gentle showers soak every bed (+62% moisture) and top up the barrel.',
+    rainGain: 60,
+    note: 'Gentle rain soaks every bed (+60% moisture) and tops up the barrel.',
   },
 };
 
 const WEATHER_PATTERNS = [
-  ['dewy', 'sunny', 'rainy', 'sunny', 'breezy', 'sunny', 'dewy', 'rainy', 'sunny', 'breezy', 'dewy', 'sunny'],
+  ['dewy', 'sunny', 'dewy', 'sunny', 'breezy', 'sunny', 'dewy', 'rainy', 'sunny', 'breezy', 'dewy', 'sunny'],
   ['sunny', 'breezy', 'sunny', 'rainy', 'dewy', 'sunny', 'breezy', 'sunny', 'rainy', 'sunny', 'dewy', 'sunny'],
   ['dewy', 'breezy', 'rainy', 'dewy', 'sunny', 'breezy', 'rainy', 'dewy', 'sunny', 'rainy', 'breezy', 'dewy'],
 ];
@@ -49,10 +45,10 @@ const FAIR_FEATURED_PAIRS = [
 ];
 
 const SEASONAL_ORDERS = [
-  { id: 'spring-salad', title: 'Terrace Salad Basket', req: { radish: 2, snappea: 1 }, bonusCoins: 34, bonusCompost: 1 },
-  { id: 'golden-table', title: 'Sunlit Lantern Crate', req: { marigold: 1, squash: 2 }, bonusCoins: 56, bonusCompost: 2 },
-  { id: 'harvest-feast', title: 'Moonlit Harvest Box', req: { moonmelon: 1, snappea: 2 }, bonusCoins: 68, bonusCompost: 2 },
-  { id: 'florist-bundle', title: 'Botanist Bouquet', req: { marigold: 2, radish: 2 }, bonusCoins: 48, bonusCompost: 2 },
+  { id: 'spring-salad', title: 'Terrace Salad Basket', req: { radish: 2, dewmint: 1 }, bonusCoins: 38, bonusCompost: 1 },
+  { id: 'golden-table', title: 'Sunlit Lantern Crate', req: { marigold: 1, squash: 1, snappea: 1 }, bonusCoins: 64, bonusCompost: 2 },
+  { id: 'harvest-feast', title: 'Moonlit Harvest Box', req: { moonmelon: 1, snappea: 2 }, bonusCoins: 82, bonusCompost: 2 },
+  { id: 'botanist-dew', title: 'Botanist Dew Bundle', req: { dewmint: 2, marigold: 2 }, bonusCoins: 60, bonusCompost: 2 },
 ];
 
 export function buildSeasonSchedule(seasonIndex) {
