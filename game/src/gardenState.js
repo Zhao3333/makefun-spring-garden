@@ -147,6 +147,13 @@ export class GardenState {
     return SEASONS[this.seasonIndex % SEASONS.length];
   }
 
+  getGardenerRank() {
+    if (this.seasonScore >= 900) return 'Master';
+    if (this.seasonScore >= 450) return 'Botanist';
+    if (this.seasonScore >= 150) return 'Grower';
+    return 'Sprout';
+  }
+
   getCurrentOrder() {
     return getOrderForIndex(this.orderIndex);
   }
@@ -702,10 +709,12 @@ export class GardenState {
       this.canWater = Math.min(MAX_CAN_WATER, this.canWater + 4);
     }
 
+    let seasonRolled = false;
     if (this.day >= DAYS_PER_SEASON) {
       this.seasonIndex += 1;
       this.day = 1;
       this.schedule = buildSeasonSchedule(this.seasonIndex);
+      seasonRolled = true;
     } else {
       this.day += 1;
     }
@@ -715,6 +724,10 @@ export class GardenState {
 
     const today = this.getTodayInfo();
     const parts = [];
+    if (seasonRolled) {
+      const nextFair = this.getNextFairInfo();
+      parts.push(`Welcome to ${this.getSeasonName()}! Fair crops now ${nextFair.featuredNames.join(' & ')} (1.5×)`);
+    }
     if (prevWeather.rainGain > 0) parts.push('Overnight rain soaked all beds');
     if (maturedCount > 0) parts.push(`${maturedCount} crop${maturedCount > 1 ? 's' : ''} ready to harvest`);
     if (grewCount > 0) parts.push(`${grewCount} bed${grewCount > 1 ? 's' : ''} advanced overnight`);
@@ -737,12 +750,16 @@ export class GardenState {
     if (dryCount > 0) summary.push(`${dryCount} thirsty`);
 
     this.setBanner({
-      kind: today.isFair ? 'fair-day' : 'new-day',
-      title: today.isFair
+      kind: today.isFair ? 'fair-day' : seasonRolled ? 'order' : 'new-day',
+      title: seasonRolled
+        ? `${this.getSeasonName().toUpperCase()} ARRIVES · DAY 1`
+        : today.isFair
         ? `${this.getSeasonName().toUpperCase()} DAY ${this.day} · MARKET FAIR ×1.5`
         : `${this.getSeasonName().toUpperCase()} DAY ${this.day} · ${today.weather.label.toUpperCase()}`,
       detail: summary.length ? summary.join(' · ') : today.weather.note,
-      reward: today.isFair
+      reward: seasonRolled
+        ? `Fair: ${this.getNextFairInfo().featuredNames.join(' & ')}`
+        : today.isFair
         ? `1.5× ${today.featuredCrops.map((id) => getCrop(id).shortName).join(' & ')}`
         : `${today.weather.label} Morning`,
       duration: 3.4,

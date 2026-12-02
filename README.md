@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-gardening-game-20261201-2200/Zhao3333/makefun-spring-garden/rank.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
 [![reward](https://make.fun/badge/best-gardening-game-20261201-2200/Zhao3333/makefun-spring-garden/reward.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
 
-**Terracotta & Dew** is an original offline browser gardening game built with vanilla HTML5 Canvas, CSS, ES Modules, and procedural Web Audio. Manage 12 raised cedar beds across 12-day seasons with persistent soil moisture and fertility, 6 distinct crop lifecycles (Crimson Radish, moisture-saving Silver Dewmint, regrowing Amber Snap-Pea, companion Sunthread Marigold, wind-hardy Lantern Squash, and heirloom Moonbell Melon), a copper watering can with oak rain-barrel refills, seasonal weather forecasts, Market Fair 1.5x multipliers, and town basket orders.
+**Terracotta & Dew** is an original offline browser gardening game built with vanilla HTML5 Canvas, CSS, ES Modules, and procedural Web Audio. Manage 12 raised cedar beds across rotating 12-day seasons (Spring, Summer, Autumn) with seasonal courtyard palettes, persistent soil moisture and fertility, 6 distinct crop lifecycles (Crimson Radish, moisture-saving Silver Dewmint, regrowing Amber Snap-Pea, companion Sunthread Marigold, wind-hardy Lantern Squash, and heirloom Moonbell Melon), a copper watering can with oak rain-barrel refills, a live woven harvest basket, Market Fair 1.5x multipliers, gardener ranks, and town basket orders.
 
 ## Run it
 

@@ -23,9 +23,11 @@ export class GardenHud {
     this.priorFocusEl = null;
 
     this.els = {
+      appShell: document.getElementById('app-shell'),
       seasonDayLabel: document.getElementById('season-day-label'),
       calendarStrip: document.getElementById('calendar-strip'),
       coinsValue: document.getElementById('coins-value'),
+      scoreLabel: document.querySelector('.score-pill .stat-label'),
       scoreValue: document.getElementById('score-value'),
       strategyBar: document.getElementById('stage-strategy-bar'),
       strategyFairPill: document.getElementById('strategy-fair-pill'),
@@ -209,8 +211,14 @@ export class GardenHud {
   sync() {
     const s = this.state;
     const today = s.getTodayInfo();
+    if (this.els.appShell) {
+      this.els.appShell.dataset.season = s.getSeasonName().toLowerCase();
+    }
     this.els.seasonDayLabel.textContent = `${s.getSeasonName()} · Day ${s.day} of ${s.schedule.length} · ${today.weather.label}`;
     this.els.coinsValue.textContent = `${s.coins}g`;
+    if (this.els.scoreLabel) {
+      this.els.scoreLabel.textContent = `Season · ${s.getGardenerRank()}`;
+    }
     this.els.scoreValue.textContent = `${s.seasonScore} pts`;
     this.els.canCounter.textContent = `${s.canWater} / ${MAX_CAN_WATER}`;
     this.els.canMeterFill.style.width = `${Math.round((s.canWater / MAX_CAN_WATER) * 100)}%`;

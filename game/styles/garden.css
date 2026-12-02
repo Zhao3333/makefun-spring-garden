@@ -80,6 +80,19 @@ kbd {
   background: linear-gradient(to bottom var(--in-oklab), #ede0c4, #f7f0e1);
 }
 
+.app-shell[data-season="summer"] {
+  background: linear-gradient(to bottom var(--in-oklab), #efe0b4, #f9f1d8);
+}
+
+.app-shell[data-season="summer"] .calendar-bar {
+  background: linear-gradient(to bottom var(--in-oklab), #fff9e5, #f6e5bc);
+  border-bottom-color: #c8a662;
+}
+
+.app-shell[data-season="autumn"] {
+  background: linear-gradient(to bottom var(--in-oklab), #ead6b6, #f4e6d0);
+}
+
 /* Header & Season Calendar */
 .calendar-bar {
   display: flex;
