@@ -1,0 +1,92 @@
+/**
+ * Original botanical crop catalog for Terracotta & Dew.
+ * Each crop features distinct maturity pacing, soil affinity, and harvest payout.
+ */
+export const CROP_ORDER = ['radish', 'snappea', 'marigold', 'squash', 'moonmelon'];
+
+export const CROPS = {
+  radish: {
+    id: 'radish',
+    name: 'Crimson Radish',
+    shortName: 'Radish',
+    seedCost: 6,
+    sellPrice: 15,
+    daysToMature: 2,
+    regrowStage: null,
+    minMoistureToGrow: 30,
+    preferredFertility: 40,
+    windResistant: false,
+    companionAura: false,
+    color: '#d94848',
+    leafColor: '#4c8c42',
+    trait: '2d quick harvest · Loves steady moisture',
+  },
+  snappea: {
+    id: 'snappea',
+    name: 'Amber Snap-Pea',
+    shortName: 'Snap-Pea',
+    seedCost: 12,
+    sellPrice: 20,
+    daysToMature: 3,
+    regrowStage: 2,
+    minMoistureToGrow: 34,
+    preferredFertility: 50,
+    windResistant: false,
+    companionAura: false,
+    color: '#e6b13a',
+    leafColor: '#5fa148',
+    trait: '3d · Regrows every 2d after first pick',
+  },
+  marigold: {
+    id: 'marigold',
+    name: 'Sunthread Marigold',
+    shortName: 'Marigold',
+    seedCost: 14,
+    sellPrice: 24,
+    daysToMature: 3,
+    regrowStage: null,
+    minMoistureToGrow: 30,
+    preferredFertility: 45,
+    windResistant: true,
+    companionAura: true,
+    color: '#f29a24',
+    leafColor: '#4e8a45',
+    trait: '3d · Enriches adjacent beds +25% harvest value',
+  },
+  squash: {
+    id: 'squash',
+    name: 'Lantern Squash',
+    shortName: 'Squash',
+    seedCost: 18,
+    sellPrice: 46,
+    daysToMature: 4,
+    regrowStage: null,
+    minMoistureToGrow: 35,
+    preferredFertility: 60,
+    windResistant: true,
+    companionAura: false,
+    color: '#df6f26',
+    leafColor: '#3f7b3a',
+    trait: '4d · Hardy leaves resist breezy evaporation',
+  },
+  moonmelon: {
+    id: 'moonmelon',
+    name: 'Moonbell Melon',
+    shortName: 'Moonmelon',
+    seedCost: 24,
+    sellPrice: 74,
+    daysToMature: 5,
+    regrowStage: null,
+    minMoistureToGrow: 40,
+    preferredFertility: 70,
+    windResistant: false,
+    companionAura: false,
+    color: '#4ea79c',
+    leafColor: '#3d7964',
+    trait: '5d prize crop · Surge growth in fertile moist beds',
+  },
+};
+
+export function getCrop(cropId) {
+  return CROPS[cropId] ?? null;
+}
