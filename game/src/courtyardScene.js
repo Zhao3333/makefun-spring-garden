@@ -45,6 +45,28 @@ export function roundRectPath(ctx, x, y, w, h, r) {
   ctx.roundRect(x, y, w, h, r);
 }
 
+export function dot(ctx, x, y, r, fill) {
+  if (fill) ctx.fillStyle = fill;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+
+export function ell(ctx, x, y, rx, ry, rot, fill, stroke) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+
+export function pill(ctx, x, y, w, h, r, fill, stroke, lw = 1.2) {
+  roundRectPath(ctx, x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+function labelText(ctx, text, x, y, font, fill) {
+  ctx.fillStyle = fill; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
 export function lerpColor(a, b, t) {
   const c = Math.max(0, Math.min(1, t));
   const r = Math.round(a[0] + (b[0] - a[0]) * c);
@@ -203,6 +225,119 @@ export function drawCourtyardBackdrop(ctx, state, clock) {
   ctx.stroke();
 
   drawGardenBorderNook(ctx, state, clock, wx);
+  if (state.upgrades.drip) drawCopperDripLines(ctx, clock);
+}
+
+function drawCopperDripLines(ctx, clock) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const rows = [0, 1, 2].map((r) => BED_ORIGIN.y + r * (BED_ORIGIN.cellH + BED_ORIGIN.gapY) - 4);
+  const drawPipe = (width, color) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(114, 310);
+    ctx.lineTo(138, 310);
+    ctx.moveTo(138, rows[0]);
+    ctx.lineTo(138, rows[2]);
+    for (const ry of rows) {
+      ctx.moveTo(138, ry);
+      ctx.lineTo(940, ry);
+    }
+    ctx.stroke();
+  };
+  drawPipe(5.2, '#7d3a1c');
+  drawPipe(2.4, '#e59262');
+
+  // Brass manifold valves & pulsing micro-emitters above each bed
+  ctx.strokeStyle = '#5e350d';
+  ctx.lineWidth = 1;
+  for (let row = 0; row < 3; row++) {
+    const ry = rows[row];
+    for (let col = 0; col < 4; col++) {
+      const ex = BED_ORIGIN.x + col * (BED_ORIGIN.cellW + BED_ORIGIN.gapX) + 156;
+      dot(ctx, ex, ry, 3.2, '#cf8d30');
+      ctx.stroke();
+      const pulse = 0.55 + 0.45 * Math.sin(clock * 3.2 + row * 1.4 + col * 0.9);
+      dot(ctx, ex, ry + 5.5, 2.1, `rgba(116, 220, 255, ${pulse.toFixed(2)})`);
+    }
+  }
+  ctx.restore();
+}
+
+function drawCedarBeehive(ctx, x, y, clock) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(42, 30, 16, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(2, 31, 32, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs & cedar stand
+  ctx.fillStyle = '#6e4322';
+  ctx.fillRect(-20, 18, 5, 11);
+  ctx.fillRect(15, 18, 5, 11);
+
+  // Stacked honey supers with warm timber shading
+  const boxGrad = ctx.createLinearGradient(-26, 0, 26, 0);
+  boxGrad.addColorStop(0, '#c68a46');
+  boxGrad.addColorStop(0.5, '#ebbc72');
+  boxGrad.addColorStop(1, '#a86e2e');
+  roundRectPath(ctx, -25, -16, 50, 36, 4);
+  ctx.fillStyle = boxGrad;
+  ctx.fill();
+  ctx.strokeStyle = '#593414';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Tier seams & hand grips
+  ctx.strokeStyle = 'rgba(89, 52, 20, 0.52)';
+  ctx.lineWidth = 1.2;
+  for (const ty of [-4, 8]) {
+    ctx.beginPath();
+    ctx.moveTo(-24, ty);
+    ctx.lineTo(24, ty);
+    ctx.stroke();
+  }
+  // Arched bee entrance & honey glow
+  ctx.fillStyle = '#3a200c';
+  ctx.beginPath();
+  ctx.arc(0, 19, 6.5, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffcf48';
+  ctx.beginPath();
+  ctx.arc(0, 16, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pitched copper-clad gabled roof
+  ctx.fillStyle = '#c86c42';
+  ctx.strokeStyle = '#692d14';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-31, -13);
+  ctx.lineTo(0, -31);
+  ctx.lineTo(31, -13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 224, 188, 0.55)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-24, -16);
+  ctx.lineTo(0, -28);
+  ctx.stroke();
+
+  pill(ctx, -33, 30, 66, 16, 5, '#fff3cf', '#9c6c1e');
+  labelText(ctx, 'BEEHIVE +15%', 0, 38.5, '800 8.8px system-ui, sans-serif', '#523406');
+
+  for (let b = 0; b < 2; b++) {
+    const a = clock * (2.6 + b * 0.7) + b * 3.1;
+    ctx.lineWidth = 0.9;
+    ell(ctx, Math.cos(a) * (31 + b * 6), -4 + Math.sin(a * 1.6) * 14, 4, 2.6, 0, '#f8c52b', '#3a2208');
+  }
+  ctx.restore();
 }
 
 function drawGardenBorderNook(ctx, state, clock, wx) {
@@ -264,16 +399,9 @@ function drawGardenBorderNook(ctx, state, clock, wx) {
     ctx.fill();
   }
   if (season === 1) {
-    // Coral summer blossoms tucked along the garden wall vine
     for (const [bx, by] of [[106, 46], [92, 62]]) {
-      ctx.fillStyle = '#f27866';
-      ctx.beginPath();
-      ctx.arc(bx + sway * 0.35, by, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff0a8';
-      ctx.beginPath();
-      ctx.arc(bx + sway * 0.35, by, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      dot(ctx, bx + sway * 0.35, by, 4, '#f27866');
+      dot(ctx, bx + sway * 0.35, by, 1.5, '#fff0a8');
     }
   }
 
@@ -295,11 +423,9 @@ function drawGardenBorderNook(ctx, state, clock, wx) {
     ctx.stroke();
   }
 
-  // Seasonal wildflowers: Spring daisies, Summer lavender tufts, Autumn marigolds
   const flowerSpots = [[88, 122], [30, 426], [102, 514], [48, 650]];
   for (const [fx, fy] of flowerSpots) {
     if (season === 1) {
-      // Three-stem fragrant Summer lavender cluster
       for (const [dx, h] of [[-5, 13], [0, 17], [5, 12]]) {
         ctx.strokeStyle = '#4e7e46';
         ctx.lineWidth = 1.6;
@@ -308,30 +434,35 @@ function drawGardenBorderNook(ctx, state, clock, wx) {
         ctx.lineTo(fx + dx, fy - h + 5);
         ctx.stroke();
         for (let b = 0; b < 4; b++) {
-          ctx.fillStyle = b % 2 === 0 ? '#7e58cf' : '#c0a2ff';
-          ctx.beginPath();
-          ctx.arc(fx + dx + (b % 2 ? 1.8 : -1.8), fy - b * 3.1 - 1, 2.6, 0, Math.PI * 2);
-          ctx.fill();
+          dot(ctx, fx + dx + (b % 2 ? 1.8 : -1.8), fy - b * 3.1 - 1, 2.6, b % 2 === 0 ? '#7e58cf' : '#c0a2ff');
         }
       }
     } else {
       ctx.fillStyle = season === 2 ? '#ffb84d' : '#fffdf5';
       for (let p = 0; p < 5; p++) {
         const a = (p / 5) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.arc(fx + Math.cos(a) * 4.2, fy + Math.sin(a) * 4.2, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        dot(ctx, fx + Math.cos(a) * 4.2, fy + Math.sin(a) * 4.2, 2.5);
       }
-      ctx.fillStyle = season === 2 ? '#c45218' : '#f2b830';
-      ctx.beginPath();
-      ctx.arc(fx, fy, 2.3, 0, Math.PI * 2);
-      ctx.fill();
+      dot(ctx, fx, fy, 2.3, season === 2 ? '#c45218' : '#f2b830');
     }
   }
 
-  drawTerracottaPot(ctx, 70, 102, 1.02, '#ca6944');
+  if (state.upgrades.beehive) {
+    drawCedarBeehive(ctx, 70, 108, clock);
+  } else {
+    drawTerracottaPot(ctx, 70, 102, 1.02, '#ca6944');
+  }
   drawLiveHarvestBasket(ctx, state, 68, 466);
   drawTerracottaPot(ctx, 68, 588, 1.08, '#be5c38');
+  ctx.save();
+  ctx.translate(92, 608 + Math.sin(clock * 1.4) * 1.2);
+  ctx.rotate(-0.4);
+  ctx.lineWidth = 1;
+  ell(ctx, 0, 0, 4.4, 3.5, 0, '#d62f2f', '#2d1810');
+  dot(ctx, 3.8, 0, 1.8, '#241812');
+  dot(ctx, -1.2, -1.2, 0.9);
+  dot(ctx, -1.2, 1.2, 0.9);
+  ctx.restore();
   ctx.restore();
 }
 
@@ -343,50 +474,25 @@ function drawLiveHarvestBasket(ctx, state, x, y) {
   ctx.save();
   ctx.translate(x, y);
 
-  // Soft ground shadow
-  ctx.fillStyle = 'rgba(40, 28, 14, 0.22)';
-  ctx.beginPath();
-  ctx.ellipse(2, 25, 36, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Arched wicker basket handle behind produce
+  ell(ctx, 2, 25, 36, 10, 0, 'rgba(40, 28, 14, 0.22)');
   ctx.strokeStyle = '#8b5e32';
   ctx.lineWidth = 4.2;
   ctx.beginPath();
   ctx.arc(0, -4, 24, Math.PI * 1.06, Math.PI * 1.94);
   ctx.stroke();
 
-  // Pile real harvested produce inside the basket rim
   const produce = [];
-  const palette = {
-    radish: '#da3239',
-    dewmint: '#58bdb4',
-    snappea: '#f0bc32',
-    marigold: '#ff9c1e',
-    squash: '#e0661e',
-    moonmelon: '#3ca393',
-  };
+  const palette = { radish: '#da3239', dewmint: '#58bdb4', snappea: '#f0bc32', marigold: '#ff9c1e', squash: '#e0661e', moonmelon: '#3ca393' };
   for (const [id, col] of Object.entries(palette)) {
     const qty = Math.min(2, state.harvest[id] ?? 0);
     for (let i = 0; i < qty; i++) produce.push({ id, col });
   }
-  const slots = [
-    [-14, -4], [0, -6], [14, -4], [-8, -11], [8, -11], [0, -16],
-  ];
+  const slots = [[-14, -4], [0, -6], [14, -4], [-8, -11], [8, -11], [0, -16]];
+  ctx.lineWidth = 1.2;
   for (let i = 0; i < Math.min(produce.length, slots.length); i++) {
     const [px, py] = slots[i];
-    const item = produce[i];
-    ctx.fillStyle = item.col;
-    ctx.strokeStyle = '#4e2e14';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(px, py, 8.5, 6.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 250, 232, 0.45)';
-    ctx.beginPath();
-    ctx.arc(px - 2.5, py - 2.2, 2, 0, Math.PI * 2);
-    ctx.fill();
+    ell(ctx, px, py, 8.5, 6.8, 0, produce[i].col, '#4e2e14');
+    dot(ctx, px - 2.5, py - 2.2, 2, 'rgba(255, 250, 232, 0.45)');
   }
 
   // Tapered woven wicker body
@@ -422,25 +528,10 @@ function drawLiveHarvestBasket(ctx, state, x, y) {
     ctx.stroke();
   }
 
-  // Braided top lip
-  roundRectPath(ctx, -32, -6, 64, 7, 3.5);
-  ctx.fillStyle = '#c48d52';
-  ctx.fill();
-  ctx.stroke();
-
-  // Small plaque reading BASKET
-  roundRectPath(ctx, -30, 28, 60, 17, 5);
-  ctx.fillStyle = '#faf1dc';
-  ctx.fill();
-  ctx.strokeStyle = '#8b6844';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+  pill(ctx, -32, -6, 64, 7, 3.5, '#c48d52', '#5c3818', 1.6);
+  pill(ctx, -30, 28, 60, 17, 5, '#faf1dc', '#8b6844');
   const total = Object.values(state.harvest).reduce((a, b) => a + b, 0);
-  ctx.fillStyle = '#3c2916';
-  ctx.font = '800 9.5px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`BASKET (${total})`, 0, 37);
+  labelText(ctx, `BASKET (${total})`, 0, 37, '800 9.5px system-ui, sans-serif', '#3c2916');
   ctx.restore();
 }
 
@@ -556,11 +647,7 @@ export function drawRainBarrel(ctx, state, clock) {
     ctx.fillStyle = ironGrad;
     ctx.fillRect(bx - 1, hy, bw + 2, 8);
     ctx.fillStyle = '#b4bcc2';
-    for (const rx of [bx + 10, cx, bx + bw - 10]) {
-      ctx.beginPath();
-      ctx.arc(rx, hy + 4, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    for (const rx of [bx + 10, cx, bx + bw - 10]) dot(ctx, rx, hy + 4, 1.5);
   }
 
   // Brass spigot
@@ -574,43 +661,19 @@ export function drawRainBarrel(ctx, state, clock) {
   ctx.arc(bx + bw + 8, by + bh - 49, 3, 0, Math.PI * 2);
   ctx.fill();
 
-  // Barrel top rim & sunlit rainwater surface
-  ctx.fillStyle = '#5a3920';
-  ctx.beginPath();
-  ctx.ellipse(cx, by + 7, bw / 2, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#3f2512';
   ctx.lineWidth = 1.6;
-  ctx.stroke();
-
+  ell(ctx, cx, by + 7, bw / 2, 14, 0, '#5a3920', '#3f2512');
   const waterGrad = ctx.createRadialGradient(cx - 8, by + 4, 4, cx, by + 8, bw / 2);
   waterGrad.addColorStop(0, '#78d0ef');
   waterGrad.addColorStop(0.65, '#358eb8');
   waterGrad.addColorStop(1, '#206285');
-  ctx.fillStyle = waterGrad;
-  ctx.beginPath();
-  ctx.ellipse(cx, by + 8, bw / 2 - 5, 10.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(235, 252, 255, 0.8)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
+  ell(ctx, cx, by + 8, bw / 2 - 5, 10.5, 0, waterGrad);
   const r1 = 10 + Math.sin(clock * 2.2) * 2.5;
-  ctx.ellipse(cx, by + 8, r1, r1 * 0.34, 0, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ell(ctx, cx, by + 8, r1, r1 * 0.34, 0, null, 'rgba(235, 252, 255, 0.8)');
 
-  roundRectPath(ctx, x + 2, y + h - 26, w - 4, 24, 7);
-  ctx.fillStyle = '#faf1dc';
-  ctx.fill();
-  ctx.strokeStyle = '#8b6844';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.fillStyle = '#352414';
-  ctx.font = '800 11px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`WELL ${state.canWater}/${MAX_CAN_WATER} [R]`, cx, y + h - 14);
+  pill(ctx, x + 2, y + h - 26, w - 4, 24, 7, '#faf1dc', '#8b6844', 1.5);
+  labelText(ctx, `WELL ${state.canWater}/${MAX_CAN_WATER} [R]`, cx, y + h - 14, '800 11px system-ui, sans-serif', '#352414');
   ctx.restore();
 }
 
@@ -642,17 +705,19 @@ export function drawRaisedBedFrame(ctx, state, plot, r, previewKind, clock) {
     ctx.setLineDash([]);
   }
 
-  // 2.5D cedar base plinth
-  roundRectPath(ctx, r.x, r.y + 5, r.w, r.h - 2, 12);
-  ctx.fillStyle = '#5c381e';
+  // 2.5D cedar front plinth wall with subtle vertical timber grain
+  roundRectPath(ctx, r.x, r.y + 6, r.w, r.h - 2, 12);
+  ctx.fillStyle = '#5a351c';
   ctx.fill();
+  ctx.fillStyle = 'rgba(255, 206, 152, 0.14)';
+  ctx.fillRect(r.x + 12, r.y + r.h - 2, r.w - 24, 2);
 
   // Warm mitered cedar planter frame
-  const frameGrad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h - 4);
-  frameGrad.addColorStop(0, '#c28d5b');
-  frameGrad.addColorStop(0.45, '#a47042');
-  frameGrad.addColorStop(1, '#7a4d2a');
-  roundRectPath(ctx, r.x, r.y, r.w, r.h - 4, 12);
+  const frameGrad = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h - 5);
+  frameGrad.addColorStop(0, '#c9935f');
+  frameGrad.addColorStop(0.48, '#a67042');
+  frameGrad.addColorStop(1, '#794b28');
+  roundRectPath(ctx, r.x, r.y, r.w, r.h - 5, 12);
   ctx.fillStyle = frameGrad;
   ctx.fill();
 
@@ -662,30 +727,28 @@ export function drawRaisedBedFrame(ctx, state, plot, r, previewKind, clock) {
   ctx.beginPath();
   ctx.moveTo(r.x + 2, r.y + 2); ctx.lineTo(r.x + 10, r.y + 10);
   ctx.moveTo(r.x + r.w - 2, r.y + 2); ctx.lineTo(r.x + r.w - 10, r.y + 10);
-  ctx.moveTo(r.x + 2, r.y + r.h - 6); ctx.lineTo(r.x + 10, r.y + r.h - 14);
-  ctx.moveTo(r.x + r.w - 2, r.y + r.h - 6); ctx.lineTo(r.x + r.w - 10, r.y + r.h - 14);
+  ctx.moveTo(r.x + 2, r.y + r.h - 7); ctx.lineTo(r.x + 10, r.y + r.h - 15);
+  ctx.moveTo(r.x + r.w - 2, r.y + r.h - 7); ctx.lineTo(r.x + r.w - 10, r.y + r.h - 15);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(255, 234, 200, 0.46)';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(255, 238, 206, 0.54)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(r.x + 12, r.y + 1.5);
   ctx.lineTo(r.x + r.w - 12, r.y + 1.5);
   ctx.stroke();
 
-  roundRectPath(ctx, r.x, r.y, r.w, r.h - 4, 12);
+  roundRectPath(ctx, r.x, r.y, r.w, r.h - 5, 12);
   ctx.lineWidth = isFocused ? 2.8 : 1.5;
-  ctx.strokeStyle = isFocused ? '#c64b26' : '#523219';
+  ctx.strokeStyle = isFocused ? '#c64b26' : '#4e2e16';
   ctx.stroke();
 
-  ctx.fillStyle = '#e2c58d';
   for (const [cx, cy] of [
     [r.x + 6, r.y + 6], [r.x + r.w - 6, r.y + 6],
-    [r.x + 6, r.y + r.h - 10], [r.x + r.w - 6, r.y + r.h - 10],
+    [r.x + 6, r.y + r.h - 11], [r.x + r.w - 6, r.y + r.h - 11],
   ]) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, 1.7, 0, Math.PI * 2);
-    ctx.fill();
+    dot(ctx, cx, cy, 2.2, '#b48748');
+    dot(ctx, cx - 0.6, cy - 0.6, 0.9, '#fae5af');
   }
 
   // Interior tilled loam soil
@@ -739,28 +802,17 @@ export function drawRaisedBedFrame(ctx, state, plot, r, previewKind, clock) {
     ctx.stroke();
   }
 
-  // Deterministic organic soil granules & rich compost gold specks
   const seedBase = (plot.index + 1) * 37;
   for (let g = 0; g < 18; g++) {
     const gx = sx + 12 + ((seedBase * (g + 3) * 19) % (sw - 24));
     const gy = sy + 12 + ((seedBase * (g + 5) * 29) % (sh - 24));
-    ctx.fillStyle =
-      g % 4 === 0 && richSoil
-        ? 'rgba(236, 208, 128, 0.55)'
-        : g % 2 === 0
-        ? 'rgba(44, 24, 10, 0.26)'
-        : 'rgba(224, 192, 148, 0.22)';
-    ctx.beginPath();
-    ctx.arc(gx, gy, g % 3 === 0 ? 1.8 : 1.2, 0, Math.PI * 2);
-    ctx.fill();
+    const col = g % 4 === 0 && richSoil ? 'rgba(236,208,128,0.55)' : g % 2 === 0 ? 'rgba(44,24,10,0.26)' : 'rgba(224,192,148,0.22)';
+    dot(ctx, gx, gy, g % 3 === 0 ? 1.8 : 1.2, col);
   }
-
   if (!thirsty && (plot.wateredToday || plot.moisture >= 68)) {
     ctx.fillStyle = 'rgba(176, 238, 255, 0.52)';
     for (const [dx, dy] of [[26, 38], [sw - 28, 46], [40, sh - 30], [sw - 38, sh - 26]]) {
-      ctx.beginPath();
-      ctx.arc(sx + dx, sy + dy, 1.8, 0, Math.PI * 2);
-      ctx.fill();
+      dot(ctx, sx + dx, sy + dy, 1.8);
     }
   }
 
@@ -879,16 +931,8 @@ export function drawBedRimIndicators(ctx, state, plot, r, clock) {
     const w = Math.max(44, Math.ceil(ctx.measureText(label).width) + 14);
     const px = r.x + r.w - 11 - w;
     const py = r.y + r.h - 21;
-    roundRectPath(ctx, px, py, w, 19, 9.5);
-    ctx.fillStyle = isFair ? '#f7ba36' : '#fce89b';
-    ctx.fill();
-    ctx.strokeStyle = isFair ? '#7b3f00' : '#8a590a';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.fillStyle = isFair ? '#3f1c00' : '#533000';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, px + w / 2, py + 10);
+    pill(ctx, px, py, w, 19, 9.5, isFair ? '#f7ba36' : '#fce89b', isFair ? '#7b3f00' : '#8a590a', 1.4);
+    labelText(ctx, label, px + w / 2, py + 10, '800 11px system-ui, sans-serif', isFair ? '#3f1c00' : '#533000');
   }
   ctx.restore();
 }
@@ -897,16 +941,8 @@ function drawCornerMiniBadge(ctx, rightX, topY, text, fill, stroke, ink) {
   ctx.font = '800 9.5px system-ui, sans-serif';
   const w = Math.ceil(ctx.measureText(text).width) + 11;
   const px = rightX - w;
-  roundRectPath(ctx, px, topY, w, 17, 8.5);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.fillStyle = ink;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, px + w / 2, topY + 9);
+  pill(ctx, px, topY, w, 17, 8.5, fill, stroke);
+  labelText(ctx, text, px + w / 2, topY + 9, '800 9.5px system-ui, sans-serif', ink);
 }
 
 export function drawCompanionLinks(ctx, state, clock) {
@@ -957,19 +993,9 @@ function drawSynergyBridges(ctx, sourceIndex, targets, lineColor, fill, stroke, 
     ctx.stroke();
 
     const r = 8.5 + Math.sin(clock * 2.5 + tIdx) * 0.6;
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = stroke;
     ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(mx, my, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = stroke;
-    ctx.font = '700 9.5px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(glyph, mx, my + 0.5);
+    ell(ctx, mx, my, r, r, 0, fill, stroke);
+    labelText(ctx, glyph, mx, my + 0.5, '700 9.5px system-ui, sans-serif', stroke);
   }
 }
 
@@ -1026,14 +1052,22 @@ export function drawWeatherAtmosphere(ctx, state, clock) {
   for (let m = 0; m < 12; m++) {
     const mx = (m * 117 + clock * 14 + Math.sin(clock + m) * 18) % CANVAS_W;
     const my = 40 + ((m * 73 + Math.cos(clock * 0.7 + m) * 20) % (CANVAS_H - 90));
-    ctx.fillStyle = wx === 'dewy' ? 'rgba(218, 248, 255, 0.56)' : `rgba(${pal.rayColor}, 0.62)`;
-    ctx.beginPath();
-    ctx.arc(mx, my, 1.8 + (m % 2) * 0.9, 0, Math.PI * 2);
-    ctx.fill();
+    dot(ctx, mx, my, 1.8 + (m % 2) * 0.9, wx === 'dewy' ? 'rgba(218, 248, 255, 0.56)' : `rgba(${pal.rayColor}, 0.62)`);
   }
 
   drawButterfly(ctx, 118 + Math.sin(clock * 0.55) * 44, 154 + Math.cos(clock * 0.9) * 24, clock, pal.butterflyA[0], pal.butterflyA[1]);
   drawButterfly(ctx, 888 + Math.cos(clock * 0.45) * 34, 424 + Math.sin(clock * 0.85) * 28, clock + 1.2, pal.butterflyB[0], pal.butterflyB[1]);
+
+  if (state.upgrades.beehive) {
+    for (let b = 0; b < 2; b++) {
+      const bx = 340 + b * 320 + Math.cos(clock * (1.8 + b * 0.5) + b) * 70;
+      const by = 220 + b * 200 + Math.sin(clock * 2.7 + b * 2) * 36;
+      ell(ctx, bx - 2, by - 3.5, 3.6, 2, -0.4, 'rgba(245, 252, 255, 0.85)');
+      ell(ctx, bx + 2, by - 3.5, 3.6, 2, 0.4, 'rgba(245, 252, 255, 0.85)');
+      ctx.lineWidth = 0.9;
+      ell(ctx, bx, by, 4.4, 2.8, 0, '#f8c52b', '#3a2208');
+    }
+  }
 
   if (wx === 'breezy' || state.seasonIndex % 3 === 2) {
     ctx.fillStyle = state.seasonIndex % 3 === 2 ? 'rgba(214, 108, 42, 0.72)' : 'rgba(134, 182, 92, 0.65)';

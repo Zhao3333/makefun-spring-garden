@@ -6,6 +6,10 @@ export const GRID_ROWS = 3;
 export const PLOT_COUNT = GRID_COLS * GRID_ROWS;
 export const MAX_CAN_WATER = 8;
 export const RICH_SOIL_THRESHOLD = 74;
+export const UPGRADES = {
+  beehive: { id: 'beehive', name: 'Cedar Beehive', cost: 75, short: 'Beehive' },
+  drip: { id: 'drip', name: 'Copper Drip', cost: 95, short: 'Drip' },
+};
 
 function createEmptyPlot(index) {
   return {
@@ -62,6 +66,7 @@ export class GardenState {
     this.orderIndex = 0;
     this.muted = false;
     this.totalHarvested = 0;
+    this.upgrades = { beehive: false, drip: false };
 
     this.seeds = {
       radish: 4,
@@ -135,9 +140,8 @@ export class GardenState {
     return () => this.listeners.delete(fn);
   }
 
-  notify() {
-    for (const fn of this.listeners) fn(this);
-  }
+  notify() { for (const fn of this.listeners) fn(this); }
+  log(badge, text) { this.chronicle = { badge, text }; this.notify(); }
 
   getTodayInfo() {
     return this.schedule[this.day - 1];
@@ -251,6 +255,9 @@ export class GardenState {
     if (this.isCropFeaturedToday(cropId)) {
       price = Math.round(price * 1.5);
     }
+    if (this.upgrades.beehive) {
+      price = Math.round(price * 1.15);
+    }
     if (hasAuraBonus) {
       price = Math.round(price * 1.25);
     }
@@ -258,6 +265,29 @@ export class GardenState {
       price = Math.round(price * 1.15);
     }
     return price;
+  }
+
+  buyUpgrade(id) {
+    const up = UPGRADES[id];
+    if (!up || this.upgrades[id]) return { ok: false };
+    if (this.coins < up.cost) {
+      this.log('Treasury Low', `Need ${up.cost}g to build ${up.name}. Harvest and sell crops first!`);
+      return { ok: false };
+    }
+    this.coins -= up.cost;
+    this.upgrades[id] = true;
+    this.seasonScore += 45;
+    for (const p of this.plots) {
+      if (id === 'drip') p.moisture = Math.min(100, p.moisture + 18);
+      else if (id === 'beehive') p.fertility = Math.min(100, p.fertility + 6);
+    }
+    const fx = id === 'beehive' ? '+15% Harvest Value · Bees Pollinating' : '+18% Dawn Moisture Across All Beds';
+    this.setBanner({
+      kind: 'order', title: `COURTYARD UPGRADE · ${up.name.toUpperCase()}`, detail: fx,
+      reward: id === 'beehive' ? '🐝 +15% Value' : '💧 Auto-Drip', duration: 4.0,
+    });
+    this.log('Upgrade Built', `Installed ${up.name} in the courtyard (${fx}).`);
+    return { ok: true, id };
   }
 
   recomputeCompanionAuras() {
@@ -342,20 +372,12 @@ export class GardenState {
 
   refillCan() {
     if (this.canWater >= MAX_CAN_WATER) {
-      this.chronicle = {
-        badge: 'Rain Barrel',
-        text: 'Your copper watering can is already brimming full (8/8).',
-      };
-      this.notify();
+      this.log('Rain Barrel', 'Your copper watering can is already brimming full (8/8).');
       return { ok: false, kind: 'noop' };
     }
     this.canWater = MAX_CAN_WATER;
     this.pushEffect({ kind: 'barrel-splash', text: 'Refilled 8/8', color: '#1d6c92' });
-    this.chronicle = {
-      badge: 'Rain Barrel',
-      text: 'Dipped the copper can into the oak rain barrel. Water restored to 8/8.',
-    };
-    this.notify();
+    this.log('Rain Barrel', 'Dipped the copper can into the oak rain barrel. Water restored to 8/8.');
     return { ok: true, kind: 'refill' };
   }
 
@@ -364,36 +386,18 @@ export class GardenState {
     if (!plot) return { ok: false };
     this.selectedPlot = index;
     if (this.canWater <= 0) {
-      this.chronicle = {
-        badge: 'Can Empty',
-        text: 'Your watering can is empty! Click the Rain Barrel or press R to refill.',
-      };
-      this.notify();
+      this.log('Can Empty', 'Your watering can is empty! Click the Rain Barrel or press R to refill.');
       return { ok: false, kind: 'empty-can' };
     }
     this.canWater -= 1;
     const before = plot.moisture;
     plot.moisture = Math.min(100, plot.moisture + 44);
     plot.wateredToday = true;
-    this.canAnim = {
-      active: true,
-      plotIndex: index,
-      timer: 0,
-      duration: 1.05,
-    };
+    this.canAnim = { active: true, plotIndex: index, timer: 0, duration: 1.05 };
     this.spawnParticles('water', index, 14);
     const gained = Math.round(plot.moisture - before);
-    this.pushEffect({
-      kind: 'water',
-      plotIndex: index,
-      text: gained >= 1 ? `+${gained}% Dew` : 'Soaked',
-      color: '#1b6d94',
-    });
-    this.chronicle = {
-      badge: 'Watered',
-      text: `Bed #${index + 1} soaked to ${Math.round(plot.moisture)}% moisture (${this.canWater}/${MAX_CAN_WATER} left in can).`,
-    };
-    this.notify();
+    this.pushEffect({ kind: 'water', plotIndex: index, text: gained >= 1 ? `+${gained}% Dew` : 'Soaked', color: '#1b6d94' });
+    this.log('Watered', `Bed #${index + 1} soaked to ${Math.round(plot.moisture)}% moisture (${this.canWater}/${MAX_CAN_WATER} left in can).`);
     return { ok: true, kind: 'water' };
   }
 
@@ -403,31 +407,15 @@ export class GardenState {
     if (!plot || !crop) return { ok: false };
     if (plot.cropId !== null) return { ok: false, kind: 'occupied' };
     if ((this.seeds[cropId] ?? 0) <= 0) {
-      this.chronicle = {
-        badge: 'Out of Seeds',
-        text: `No ${crop.name} seeds left in pouch — buy another seed on the right.`,
-      };
-      this.notify();
+      this.log('Out of Seeds', `No ${crop.name} seeds left in pouch — buy another seed on the right.`);
       return { ok: false, kind: 'no-seed' };
     }
     this.seeds[cropId] -= 1;
-    plot.cropId = cropId;
-    plot.growth = 0;
-    plot.stage = 0;
-    plot.justGrew = false;
+    plot.cropId = cropId; plot.growth = 0; plot.stage = 0; plot.justGrew = false;
     this.recomputeCompanionAuras();
     this.spawnParticles('soil', index, 10);
-    this.pushEffect({
-      kind: 'plant',
-      plotIndex: index,
-      text: `Sowed ${crop.shortName}`,
-      color: '#3f6e34',
-    });
-    this.chronicle = {
-      badge: 'Planted',
-      text: `Sowed ${crop.name} in Bed #${index + 1}. Keep moisture above ${crop.minMoistureToGrow}% overnight.`,
-    };
-    this.notify();
+    this.pushEffect({ kind: 'plant', plotIndex: index, text: `Sowed ${crop.shortName}`, color: '#3f6e34' });
+    this.log('Planted', `Sowed ${crop.name} in Bed #${index + 1}. Keep moisture above ${crop.minMoistureToGrow}% overnight.`);
     return { ok: true, kind: 'plant' };
   }
 
@@ -435,36 +423,19 @@ export class GardenState {
     const plot = this.plots[index];
     if (!plot) return { ok: false };
     if (this.compostCount <= 0) {
-      this.chronicle = {
-        badge: 'No Compost',
-        text: 'Out of organic compost. Complete Town Basket Orders to earn more compost.',
-      };
-      this.notify();
+      this.log('No Compost', 'Out of organic compost. Complete Town Basket Orders to earn more compost.');
       return { ok: false, kind: 'no-compost' };
     }
     if (plot.fertility >= 98) {
-      this.chronicle = {
-        badge: 'Rich Loam',
-        text: `Bed #${index + 1} is already peak fertility (${Math.round(plot.fertility)}%).`,
-      };
-      this.notify();
+      this.log('Rich Loam', `Bed #${index + 1} is already peak fertility (${Math.round(plot.fertility)}%).`);
       return { ok: false, kind: 'noop' };
     }
     this.compostCount -= 1;
     plot.fertility = Math.min(100, plot.fertility + 36);
     plot.fertilizedToday = true;
     this.spawnParticles('compost', index, 12);
-    this.pushEffect({
-      kind: 'compost',
-      plotIndex: index,
-      text: '+36% Rich Loam',
-      color: '#7a4d22',
-    });
-    this.chronicle = {
-      badge: 'Composted',
-      text: `Spread organic compost on Bed #${index + 1} (Fertility ${Math.round(plot.fertility)}% — Rich Loam bonus active!).`,
-    };
-    this.notify();
+    this.pushEffect({ kind: 'compost', plotIndex: index, text: '+36% Rich Loam', color: '#7a4d22' });
+    this.log('Composted', `Spread organic compost on Bed #${index + 1} (Fertility ${Math.round(plot.fertility)}% — Rich Loam bonus active!).`);
     return { ok: true, kind: 'compost' };
   }
 
@@ -542,22 +513,14 @@ export class GardenState {
     const crop = getCrop(cropId);
     if (!crop) return { ok: false };
     if (this.coins < crop.seedCost) {
-      this.chronicle = {
-        badge: 'Treasury Low',
-        text: `Need ${crop.seedCost}g to buy ${crop.name} seeds. Harvest and sell crops first!`,
-      };
-      this.notify();
+      this.log('Treasury Low', `Need ${crop.seedCost}g to buy ${crop.name} seeds. Harvest and sell crops first!`);
       return { ok: false };
     }
     this.coins -= crop.seedCost;
     this.seeds[cropId] = (this.seeds[cropId] ?? 0) + 1;
     this.selectedSeed = cropId;
     this.selectedTool = 'tend';
-    this.chronicle = {
-      badge: 'Seed Bought',
-      text: `Purchased 1 ${crop.name} seed packet for ${crop.seedCost}g.`,
-    };
-    this.notify();
+    this.log('Seed Bought', `Purchased 1 ${crop.name} seed packet for ${crop.seedCost}g.`);
     return { ok: true };
   }
 
@@ -573,15 +536,9 @@ export class GardenState {
     this.setBanner({
       kind: isFair ? 'fair-sale' : 'sale',
       title: isFair ? 'MARKET FAIR SALE · 1.5×' : 'HARVEST SOLD',
-      detail: `${qty}× ${crop.name} @ ${unit}g`,
-      reward: `+${earned}g`,
-      duration: 3.8,
+      detail: `${qty}× ${crop.name} @ ${unit}g`, reward: `+${earned}g`, duration: 3.8,
     });
-    this.chronicle = {
-      badge: isFair ? 'Fair 1.5× Sale' : 'Sold',
-      text: `Sold ${qty}× ${crop.name} for ${earned}g${isFair ? ' (Market Fair 1.5×!)' : ''}.`,
-    };
-    this.notify();
+    this.log(isFair ? 'Fair 1.5× Sale' : 'Sold', `Sold ${qty}× ${crop.name} for ${earned}g${isFair ? ' (Market Fair 1.5×!)' : ''}.`);
     return { ok: true, earned };
   }
 
@@ -687,8 +644,11 @@ export class GardenState {
       if (plot.marigoldBoost) {
         plot.fertility = Math.min(100, plot.fertility + 10);
       }
+      if (this.upgrades.beehive) {
+        plot.fertility = Math.min(100, plot.fertility + 3);
+      }
 
-      // Moisture carryover into the next day with Dewmint & hardy-leaf conservation
+      // Moisture carryover into the next day with Dewmint, Copper Drip & hardy-leaf conservation
       let evap = prevWeather.evaporation;
       if (plot.mintShield && evap > 0) {
         evap = Math.round(evap * 0.65);
@@ -699,8 +659,8 @@ export class GardenState {
       if (!crop && evap > 0) {
         evap = Math.round(evap * 0.75);
       }
-
-      plot.moisture = Math.max(10, Math.min(100, plot.moisture - evap + prevWeather.rainGain));
+      const dripGain = this.upgrades.drip ? 18 : 0;
+      plot.moisture = Math.max(10, Math.min(100, plot.moisture - evap + prevWeather.rainGain + dripGain));
       plot.wateredToday = false;
       plot.fertilizedToday = false;
     }
@@ -748,6 +708,7 @@ export class GardenState {
     if (grewCount > 0) summary.push(`${grewCount} grew`);
     if (maturedCount > 0) summary.push(`${maturedCount} ready`);
     if (dryCount > 0) summary.push(`${dryCount} thirsty`);
+    if (this.upgrades.drip) summary.push('Drip +18%');
 
     this.setBanner({
       kind: today.isFair ? 'fair-day' : seasonRolled ? 'order' : 'new-day',

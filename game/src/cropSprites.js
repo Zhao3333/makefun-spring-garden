@@ -1,5 +1,5 @@
 import { getCrop } from './crops.js';
-import { drawSparkle, roundRectPath } from './courtyardScene.js';
+import { dot, drawSparkle, ell, pill } from './courtyardScene.js';
 
 /**
  * Hand-crafted botanical sprites for all 6 crops across 4 growth stages,
@@ -20,17 +20,9 @@ export function drawCropSprite(ctx, plot, cx, cy, thirsty, clock) {
     halo.addColorStop(0, `rgba(255, 246, 192, ${pulse + 0.16})`);
     halo.addColorStop(0.58, `rgba(255, 216, 92, ${pulse})`);
     halo.addColorStop(1, 'rgba(255, 216, 92, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.ellipse(0, -22, 66, 44, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ell(ctx, 0, -22, 66, 44, 0, halo);
   }
-
-  // Soft ambient occlusion shadow grounded on the soil mound
-  ctx.fillStyle = 'rgba(26, 14, 7, 0.32)';
-  ctx.beginPath();
-  ctx.ellipse(0, 11, 22 + stage * 9, 6.8 + stage * 2.1, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ell(ctx, 0, 11, 22 + stage * 9, 6.8 + stage * 2.1, 0, 'rgba(26, 14, 7, 0.32)');
 
   switch (plot.cropId) {
     case 'radish':
@@ -149,26 +141,12 @@ function drawSeedMound(ctx, cropId) {
   ctx.closePath();
   ctx.fill();
 
-  // Miniature hand-painted wooden garden stake with crop color emblem
   ctx.save();
   ctx.translate(22, -2);
   ctx.rotate(0.11);
-  roundRectPath(ctx, -2.5, -18, 5, 24, 1.5);
-  ctx.fillStyle = '#e0c290';
-  ctx.fill();
-  ctx.strokeStyle = '#79552f';
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-
-  roundRectPath(ctx, -9.5, -28, 19, 13, 3);
-  ctx.fillStyle = '#fbf2db';
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = tagColor;
-  ctx.beginPath();
-  ctx.arc(0, -21.5, 3.8, 0, Math.PI * 2);
-  ctx.fill();
+  pill(ctx, -2.5, -18, 5, 24, 1.5, '#e0c290', '#79552f', 1.1);
+  pill(ctx, -9.5, -28, 19, 13, 3, '#fbf2db', '#79552f', 1.1);
+  dot(ctx, 0, -21.5, 3.8, tagColor);
   ctx.restore();
 
   // Tender curved twin cotyledon shoot
@@ -245,7 +223,7 @@ function drawRadish(ctx, stage, sway) {
   ctx.stroke();
 
   if (isMature) {
-    // Ivory taproot & fine root hair
+    ell(ctx, 0, by + ry * 0.92, 24, 6.5, 0, 'rgba(54, 30, 14, 0.42)');
     ctx.fillStyle = '#fcf7f0';
     ctx.strokeStyle = '#b9a38c';
     ctx.lineWidth = 1.2;
@@ -256,26 +234,16 @@ function drawRadish(ctx, stage, sway) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    dot(ctx, -18, crownY - 22, 2.6, 'rgba(225, 252, 255, 0.92)');
 
-    // Twin companion baby radish emerging at right
     const subGrad = ctx.createRadialGradient(21, -2, 2, 25, 3, 15);
     subGrad.addColorStop(0, '#ff9692');
     subGrad.addColorStop(0.58, '#d9333e');
     subGrad.addColorStop(1, '#851621');
-    ctx.fillStyle = subGrad;
-    ctx.beginPath();
-    ctx.ellipse(25, 3, 12.5, 11, 0.16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#5e1118';
     ctx.lineWidth = 1.6;
-    ctx.stroke();
+    ell(ctx, 25, 3, 12.5, 11, 0.16, subGrad, '#5e1118');
   }
-
-  // Glossy dew drop reflection
-  ctx.fillStyle = 'rgba(255, 240, 240, 0.62)';
-  ctx.beginPath();
-  ctx.ellipse(-9, by - 8, rx * 0.27, ry * 0.16, -0.45, 0, Math.PI * 2);
-  ctx.fill();
+  ell(ctx, -9, by - 8, rx * 0.27, ry * 0.16, -0.45, 'rgba(255, 240, 240, 0.62)');
 }
 
 function drawDewmint(ctx, stage, sway, clock) {
@@ -321,27 +289,18 @@ function drawDewmint(ctx, stage, sway, clock) {
   }
 
   // Frosted blue-lavender flower spires
+  ctx.lineWidth = 1.1;
   for (const [fx, fy] of stems) {
     const count = stage === 3 ? 4 : 2;
     for (let b = 0; b < count; b++) {
-      ctx.fillStyle = b % 2 === 0 ? '#d2fbff' : '#8fdcf2';
-      ctx.strokeStyle = '#29748f';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.arc(fx, fy - b * 5.2, stage === 3 ? 5.2 - b * 0.45 : 4.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      const r = stage === 3 ? 5.2 - b * 0.45 : 4.2;
+      ell(ctx, fx, fy - b * 5.2, r, r, 0, b % 2 === 0 ? '#d2fbff' : '#8fdcf2', '#29748f');
     }
   }
-
   if (stage === 3) {
     const glint = 0.78 + Math.sin(clock * 3.4) * 0.2;
     ctx.fillStyle = `rgba(225, 253, 255, ${glint})`;
-    for (const [dx, dy] of [[-24, -20], [22, -14], [0, -38]]) {
-      ctx.beginPath();
-      ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    for (const [dx, dy] of [[-24, -20], [22, -14], [0, -38]]) dot(ctx, dx, dy, 3.2);
   }
   ctx.restore();
 }
@@ -530,6 +489,8 @@ function drawMarigold(ctx, stage, sway, clock) {
   ctx.stroke();
 
   for (const [lx, ly, rot] of [
+    [-8, -2, -1.28],
+    [8, -2, 1.28],
     [-4, -6, -1.05],
     [4, -6, 1.05],
     [-12, -20, -0.88],
@@ -564,41 +525,21 @@ function drawMarigold(ctx, stage, sway, clock) {
     for (const [fx, fy, rad] of blooms) {
       for (let p = 0; p < 10; p++) {
         const a = (p / 10) * Math.PI * 2 + clock * 0.12;
-        ctx.fillStyle = p % 2 === 0 ? '#ffab26' : '#ea7010';
-        ctx.beginPath();
-        ctx.arc(fx + Math.cos(a) * rad * 0.56, fy + Math.sin(a) * rad * 0.56, rad * 0.44, 0, Math.PI * 2);
-        ctx.fill();
+        dot(ctx, fx + Math.cos(a) * rad * 0.56, fy + Math.sin(a) * rad * 0.56, rad * 0.44, p % 2 === 0 ? '#ffab26' : '#ea7010');
       }
       for (let p = 0; p < 6; p++) {
         const a = (p / 6) * Math.PI * 2 - clock * 0.1;
-        ctx.fillStyle = '#ffd74c';
-        ctx.beginPath();
-        ctx.arc(fx + Math.cos(a) * rad * 0.27, fy + Math.sin(a) * rad * 0.27, rad * 0.3, 0, Math.PI * 2);
-        ctx.fill();
+        dot(ctx, fx + Math.cos(a) * rad * 0.27, fy + Math.sin(a) * rad * 0.27, rad * 0.3, '#ffd74c');
       }
-      ctx.fillStyle = '#fff2a0';
-      ctx.beginPath();
-      ctx.arc(fx, fy, rad * 0.26, 0, Math.PI * 2);
-      ctx.fill();
+      dot(ctx, fx, fy, rad * 0.26, '#fff2a0');
     }
 
-    // Golden honeybee hovering beside the blooming marigold
-    const beeX = 33 + Math.cos(clock * 2.8) * 9;
-    const beeY = -60 + Math.sin(clock * 4.2) * 5;
     ctx.save();
-    ctx.translate(beeX, beeY);
-    ctx.fillStyle = 'rgba(240, 250, 255, 0.88)';
-    ctx.beginPath();
-    ctx.ellipse(-2.2, -4, 4, 2.3, -0.5, 0, Math.PI * 2);
-    ctx.ellipse(2.2, -4, 4, 2.3, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f8c22e';
-    ctx.strokeStyle = '#3b2408';
+    ctx.translate(33 + Math.cos(clock * 2.8) * 9, -60 + Math.sin(clock * 4.2) * 5);
+    ell(ctx, -2.2, -4, 4, 2.3, -0.5, 'rgba(240, 250, 255, 0.88)');
+    ell(ctx, 2.2, -4, 4, 2.3, 0.5, 'rgba(240, 250, 255, 0.88)');
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 5.2, 3.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    ell(ctx, 0, 0, 5.2, 3.5, 0, '#f8c22e', '#3b2408');
     ctx.fillStyle = '#3b2408';
     ctx.fillRect(-1.5, -3.1, 1.5, 6.2);
     ctx.fillRect(1.5, -2.5, 1.4, 5);
@@ -750,44 +691,32 @@ function drawMoonmelon(ctx, stage, sway, clock) {
     }
   } else if (stage === 3) {
     const mGlow = 0.28 + 0.08 * Math.sin(clock * 2.6);
-    ctx.fillStyle = `rgba(145, 248, 228, ${mGlow})`;
-    ctx.beginPath();
-    ctx.ellipse(0, -9, 44, 35, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ell(ctx, 0, -9, 44, 35, 0, `rgba(145, 248, 228, ${mGlow})`);
 
     const mGrad = ctx.createRadialGradient(-10, -17, 5, 0, -8, 38);
     mGrad.addColorStop(0, '#c2fcf2');
     mGrad.addColorStop(0.54, '#3da393');
     mGrad.addColorStop(1, '#174f47');
-    ctx.fillStyle = mGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, -8, 33, 27, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#123d37';
     ctx.lineWidth = 2.1;
-    ctx.stroke();
+    ell(ctx, 0, -8, 33, 27, 0, mGrad, '#123d37');
 
-    // Glowing silver crescent filigree
     ctx.strokeStyle = 'rgba(235, 255, 250, 0.9)';
     ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(-8, -8, 16.5, -0.86, 0.86);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(8, -8, 16.5, Math.PI - 0.86, Math.PI + 0.86);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(-8, -8, 16.5, -0.86, 0.86); ctx.stroke();
+    ctx.beginPath(); ctx.arc(8, -8, 16.5, Math.PI - 0.86, Math.PI + 0.86); ctx.stroke();
 
     ctx.strokeStyle = '#2d6e58';
     ctx.lineWidth = 4.2;
-    ctx.beginPath();
-    ctx.moveTo(0, -35);
-    ctx.quadraticCurveTo(6, -45, 16, -41);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -35); ctx.quadraticCurveTo(6, -45, 16, -41); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(246, 255, 253, 0.64)';
-    ctx.beginPath();
-    ctx.ellipse(-12, -19, 8.5, 3.8, -0.45, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.strokeStyle = '#5bb89a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(-38, -2, 5.5, 0.4, Math.PI * 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(39, -1, 5, -Math.PI * 0.8, Math.PI * 0.7); ctx.stroke();
+    for (let f = 0; f < 3; f++) {
+      dot(ctx, Math.cos(clock * 1.9 + f * 2.1) * 34, -22 + Math.sin(clock * 2.4 + f * 1.7) * 14, 2.2, 'rgba(210, 255, 246, 0.88)');
+    }
+    ell(ctx, -12, -19, 8.5, 3.8, -0.45, 'rgba(246, 255, 253, 0.64)');
   }
   ctx.restore();
 }

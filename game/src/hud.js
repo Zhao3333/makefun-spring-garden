@@ -1,5 +1,5 @@
 import { CROP_ORDER, CROPS, cropIconSvg, getCrop } from './crops.js';
-import { MAX_CAN_WATER } from './gardenState.js';
+import { MAX_CAN_WATER, UPGRADES } from './gardenState.js';
 
 function weatherSvg(weatherId) {
   switch (weatherId) {
@@ -42,6 +42,10 @@ export class GardenHud {
       canCounter: document.getElementById('can-counter'),
       canMeterFill: document.getElementById('can-meter-fill'),
       compostCount: document.getElementById('compost-count'),
+      buyBeehiveBtn: document.getElementById('buy-beehive-btn'),
+      beehiveTag: document.getElementById('beehive-tag'),
+      buyDripBtn: document.getElementById('buy-drip-btn'),
+      dripTag: document.getElementById('drip-tag'),
       toolButtons: [...document.querySelectorAll('#tool-buttons .tool-btn')],
       seedList: document.getElementById('seed-list'),
       harvestList: document.getElementById('harvest-list'),
@@ -101,6 +105,19 @@ export class GardenHud {
     for (const btn of this.els.toolButtons) {
       btn.addEventListener('click', () => {
         this.state.setTool(btn.dataset.tool);
+      });
+    }
+
+    if (this.els.buyBeehiveBtn) {
+      this.els.buyBeehiveBtn.addEventListener('click', () => {
+        const res = this.state.buyUpgrade('beehive');
+        if (res.ok) this.audio.playHarvest();
+      });
+    }
+    if (this.els.buyDripBtn) {
+      this.els.buyDripBtn.addEventListener('click', () => {
+        const res = this.state.buyUpgrade('drip');
+        if (res.ok) this.audio.playWater();
       });
     }
 
@@ -231,6 +248,19 @@ export class GardenHud {
       btn.classList.toggle('is-active', btn.dataset.tool === s.selectedTool);
     }
 
+    if (this.els.buyBeehiveBtn) {
+      const owned = s.upgrades.beehive;
+      this.els.buyBeehiveBtn.classList.toggle('is-owned', owned);
+      this.els.buyBeehiveBtn.disabled = owned || s.coins < UPGRADES.beehive.cost;
+      this.els.beehiveTag.textContent = owned ? '+15% ✓' : `${UPGRADES.beehive.cost}g`;
+    }
+    if (this.els.buyDripBtn) {
+      const owned = s.upgrades.drip;
+      this.els.buyDripBtn.classList.toggle('is-owned', owned);
+      this.els.buyDripBtn.disabled = owned || s.coins < UPGRADES.drip.cost;
+      this.els.dripTag.textContent = owned ? '+18% ✓' : `${UPGRADES.drip.cost}g`;
+    }
+
     this.renderCalendarStrip();
     this.renderStrategyBar();
     this.syncBanner();
@@ -298,6 +328,8 @@ export class GardenHud {
     const parts = [];
     if (marigoldBeds > 0) parts.push(`✿ +25% (${marigoldBeds})`);
     if (mintBeds > 0) parts.push(`💧 -35% (${mintBeds})`);
+    if (s.upgrades.beehive) parts.push('🐝 +15%');
+    if (s.upgrades.drip) parts.push('Drip');
     this.els.strategyAuraHint.textContent = parts.length
       ? `Synergy · ${parts.join(' · ')}`
       : 'Synergy · ✿ Marigold +25% · 💧 Dewmint -35%';
@@ -432,8 +464,9 @@ export class GardenHud {
     const perkTags = [];
     if (plot.marigoldBoost) perkTags.push('✿+25%');
     if (plot.mintShield) perkTags.push('💧-35%');
+    if (s.upgrades.beehive) perkTags.push('🐝+15%');
     if (rich) perkTags.push('Rich');
-    const suffix = perkTags.length ? ` · ${perkTags.join(' · ')}` : '';
+    const suffix = perkTags.length ? ` · ${perkTags.join(' ')}` : '';
 
     if (crop) {
       const stageLabels = ['Seed', 'Sprout', 'Budding', 'Harvest Ready'];

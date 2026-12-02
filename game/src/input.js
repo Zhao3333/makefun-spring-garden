@@ -107,6 +107,12 @@ export function bindGardenInput(canvas, state, audio) {
       state.muted = !state.muted;
       audio.setMuted(state.muted);
       state.notify();
+    } else if (key === 'b') {
+      const res = state.buyUpgrade('beehive');
+      if (res.ok) audio.playHarvest();
+    } else if (key === 'g') {
+      const res = state.buyUpgrade('drip');
+      if (res.ok) audio.playWater();
     } else if (key === 'h') {
       if (dialog && !dialog.open) dialog.showModal();
     }
