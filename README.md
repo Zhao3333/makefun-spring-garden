@@ -21,7 +21,7 @@ MAKEFUN_OUTPUT_DIR=./out node main.ts
 
 ## Controls
 
-- **Mouse**: Left-click beds to water, sow, compost, or harvest mature crops; click the left-side Rain Barrel to refill the watering can; scroll wheel to cycle seeds.
+- **Mouse**: Left-click or click-and-drag across beds to water, sow, compost, or harvest mature crops in one stroke; click the left-side Rain Barrel to refill the watering can; scroll wheel to cycle seeds.
 - **Keyboard**: `WASD` / Arrow keys move bed focus, `Space` / `Enter` act, `1`–`3` switch tools, `4`–`9` or `Q` / `E` select seeds, `B` builds Cedar Beehive, `G` installs Copper Drip Lines, `R` refills water, `N` advances to the next day, `H` opens the Almanac, and `M` toggles audio.
 
 ---

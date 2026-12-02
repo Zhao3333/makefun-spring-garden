@@ -10,11 +10,15 @@ export function bindGardenInput(canvas, state, audio) {
     };
   }
 
-  function triggerOutcomeSound(res) {
+  let dragKind = null;
+  let lastDragPlot = -1;
+  let dragStep = 0;
+
+  function triggerOutcomeSound(res, step = 0) {
     if (!res || !res.ok) return;
-    if (res.kind === 'water' || res.kind === 'refill') audio.playWater();
-    else if (res.kind === 'plant' || res.kind === 'compost') audio.playPlant();
-    else if (res.kind === 'harvest') audio.playHarvest();
+    if (res.kind === 'water' || res.kind === 'refill') audio.playWater(step);
+    else if (res.kind === 'plant' || res.kind === 'compost') audio.playPlant(step);
+    else if (res.kind === 'harvest') audio.playHarvest(step);
   }
 
   canvas.addEventListener('pointermove', (event) => {
@@ -27,6 +31,25 @@ export function bindGardenInput(canvas, state, audio) {
       state.hoverBarrel = nextBarrel;
       state.notify();
     }
+    // Smooth click-and-drag watering, sowing, or harvesting locked to initial stroke intent
+    if (dragKind && nextPlot >= 0 && nextPlot !== lastDragPlot) {
+      lastDragPlot = nextPlot;
+      const plot = state.plots[nextPlot];
+      let res = null;
+      if (dragKind === 'harvest' && plot.cropId && plot.stage >= 3) res = state.harvestPlot(nextPlot);
+      else if (dragKind === 'water' && (!plot.cropId || plot.stage < 3)) res = state.waterPlot(nextPlot);
+      else if (dragKind === 'plant' && plot.cropId === null) res = state.plantSeed(nextPlot, state.selectedSeed);
+      if (res && res.ok) {
+        dragStep += 1;
+        triggerOutcomeSound(res, dragStep);
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    dragKind = null;
+    lastDragPlot = -1;
+    dragStep = 0;
   });
 
   canvas.addEventListener('pointerleave', () => {
@@ -45,7 +68,13 @@ export function bindGardenInput(canvas, state, audio) {
     if (hit.kind === 'barrel') {
       triggerOutcomeSound(state.refillCan());
     } else if (hit.kind === 'plot') {
-      triggerOutcomeSound(state.interactPlot(hit.index));
+      const res = state.interactPlot(hit.index);
+      triggerOutcomeSound(res, 0);
+      if (res && res.ok && ['water', 'plant', 'harvest'].includes(res.kind)) {
+        dragKind = res.kind;
+        lastDragPlot = hit.index;
+        dragStep = 0;
+      }
     }
   });
 

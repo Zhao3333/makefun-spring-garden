@@ -42,22 +42,29 @@ export class SoundEngine {
     osc.stop(now + duration + 0.02);
   }
 
-  playWater() {
-    this.playTone(460, 0.09, 'sine', 0.06, 0);
-    this.playTone(612, 0.11, 'sine', 0.055, 0.05);
-    this.playTone(768, 0.13, 'triangle', 0.045, 0.105);
+  stepRatio(step = 0) {
+    return [1, 1.12, 1.25, 1.33, 1.5, 1.67][Math.max(0, Math.min(5, step))];
   }
 
-  playPlant() {
-    this.playTone(220, 0.08, 'triangle', 0.07, 0);
-    this.playTone(320, 0.1, 'sine', 0.055, 0.045);
+  playWater(step = 0) {
+    const r = this.stepRatio(step);
+    this.playTone(460 * r, 0.09, 'sine', 0.06, 0);
+    this.playTone(612 * r, 0.11, 'sine', 0.055, 0.05);
+    this.playTone(768 * r, 0.13, 'triangle', 0.045, 0.105);
   }
 
-  playHarvest() {
-    this.playTone(523.25, 0.11, 'triangle', 0.07, 0);
-    this.playTone(659.25, 0.12, 'triangle', 0.07, 0.055);
-    this.playTone(783.99, 0.16, 'sine', 0.075, 0.11);
-    this.playTone(1046.5, 0.18, 'sine', 0.045, 0.16);
+  playPlant(step = 0) {
+    const r = this.stepRatio(step);
+    this.playTone(220 * r, 0.08, 'triangle', 0.07, 0);
+    this.playTone(320 * r, 0.1, 'sine', 0.055, 0.045);
+  }
+
+  playHarvest(step = 0) {
+    const r = this.stepRatio(step);
+    this.playTone(523.25 * r, 0.11, 'triangle', 0.07, 0);
+    this.playTone(659.25 * r, 0.12, 'triangle', 0.07, 0.055);
+    this.playTone(783.99 * r, 0.16, 'sine', 0.075, 0.11);
+    this.playTone(1046.5 * r, 0.18, 'sine', 0.045, 0.16);
   }
 
   playNextDay() {

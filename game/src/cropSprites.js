@@ -24,6 +24,14 @@ export function drawCropSprite(ctx, plot, cx, cy, thirsty, clock) {
   }
   ell(ctx, 0, 11, 22 + stage * 9, 6.8 + stage * 2.1, 0, 'rgba(26, 14, 7, 0.32)');
 
+  // Subtle per-bed organic stance variation so neighboring plants never look cloned
+  ctx.save();
+  const mirror = stage > 0 && plot.index % 2 === 1 ? -1 : 1;
+  const scaleVar = 0.96 + ((plot.index * 7) % 5) * 0.022;
+  const leanVar = ((plot.index % 3) - 1) * 0.026;
+  ctx.scale(mirror * scaleVar, scaleVar);
+  ctx.rotate(leanVar);
+
   switch (plot.cropId) {
     case 'radish':
       drawRadish(ctx, stage, sway);
@@ -44,6 +52,7 @@ export function drawCropSprite(ctx, plot, cx, cy, thirsty, clock) {
       drawMoonmelon(ctx, stage, sway, clock);
       break;
   }
+  ctx.restore();
 
   if (stage === 3) {
     drawSparkle(ctx, -42, -46, 6.5, '#fffce0');

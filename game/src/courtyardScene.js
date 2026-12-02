@@ -207,15 +207,17 @@ export function drawCourtyardBackdrop(ctx, state, clock) {
     }
   }
 
-  // Moss cushions & tiny terracotta corner pavers along terrace rim
-  ctx.fillStyle = state.seasonIndex % 3 === 2 ? 'rgba(156, 132, 66, 0.3)' : 'rgba(98, 144, 70, 0.3)';
+  // Moss cushions & terracotta mosaic corner tiles along terrace rim
+  const mossFill = state.seasonIndex % 3 === 2 ? 'rgba(156, 132, 66, 0.3)' : 'rgba(98, 144, 70, 0.3)';
   for (const [mx, my, mr] of [
     [140, 48, 13], [138, 250, 11], [142, 622, 14],
     [956, 78, 12], [954, 434, 12], [556, 666, 15],
   ]) {
-    ctx.beginPath();
-    ctx.ellipse(mx, my, mr, mr * 0.55, 0.3, 0, Math.PI * 2);
-    ctx.fill();
+    ell(ctx, mx, my, mr, mr * 0.55, 0.3, mossFill);
+  }
+  for (const [cx, cy] of [[tx + 7, ty + 7], [tx + tw - 21, ty + 7], [tx + 7, ty + th - 21], [tx + tw - 21, ty + th - 21]]) {
+    pill(ctx, cx, cy, 14, 14, 3, 'rgba(184, 92, 54, 0.44)', 'rgba(110, 52, 26, 0.45)', 1);
+    dot(ctx, cx + 7, cy + 7, 2.3, 'rgba(255, 232, 190, 0.56)');
   }
   ctx.restore();
 
@@ -384,6 +386,21 @@ function drawGardenBorderNook(ctx, state, clock, wx) {
     ctx.quadraticCurveTo(56, 216, 62, 228);
     ctx.stroke();
   }
+
+  // Hanging dried lavender herb bundle tied under terracotta coping
+  ctx.save();
+  ctx.translate(46, 28);
+  ctx.rotate(sway * 0.025);
+  ctx.strokeStyle = '#6c7c48';
+  ctx.lineWidth = 1.4;
+  for (const dx of [-4, 0, 4]) {
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx, 18); ctx.stroke();
+    dot(ctx, dx, 18, 2.3, '#a786e6');
+    dot(ctx, dx * 0.8, 13.5, 2, '#c8b0ff');
+  }
+  ctx.strokeStyle = '#c48d46'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-4, 5); ctx.lineTo(4, 5); ctx.stroke();
+  ctx.restore();
 
   // Trailing vine from wall bricks
   ctx.strokeStyle = season === 2 ? '#8f5a2b' : '#3d7436';
@@ -774,6 +791,12 @@ export function drawRaisedBedFrame(ctx, state, plot, r, previewKind, clock) {
   innerShade.addColorStop(0.2, 'rgba(32, 18, 8, 0)');
   innerShade.addColorStop(1, 'rgba(32, 18, 8, 0.24)');
   ctx.fillStyle = innerShade;
+  ctx.fillRect(sx, sy, sw, sh);
+
+  const sunKiss = ctx.createLinearGradient(sx + sw, sy, sx + sw * 0.3, sy + sh * 0.65);
+  sunKiss.addColorStop(0, 'rgba(255, 238, 188, 0.18)');
+  sunKiss.addColorStop(1, 'rgba(255, 238, 188, 0)');
+  ctx.fillStyle = sunKiss;
   ctx.fillRect(sx, sy, sw, sh);
 
   if (plot.moisture >= 58) {
